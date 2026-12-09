@@ -89,19 +89,26 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
   * **Per-string selectors:** Set individual capo frets per string for partial/specialty capos (e.g., `0 2 2 2 0 0`).
 * Notes behind a capo are hidden, a clamp bar is drawn at the capo fret, and capoed open strings are labeled in place.
 
-### 5. Quick-Select Presets (`1–8`)
+### 5. Strings (Mute)
+* Click **Strings** to open the strings drawer and turn individual strings on or off. A muted string shows no markers: it is drawn dashed, with an `×` at the nut, as on a chord chart. The button shows how many strings are on (e.g. `Strings 5/6`).
+* **Shortcut:** click a string's name left of the nut to mute or unmute it.
+* **Bass (low 4):** shows only the low four strings. A 4-string bass in standard tuning (EADG) has the same notes as the guitar's low four strings, an octave lower, so this view works for bass.
+* **5-string:** hides the lowest string, for five-string setups such as Keith Richards' open G (**Open G** tuning with the low string removed).
+* **All on** turns every string back on. Muted strings are remembered in `localStorage` and saved in config files; they apply to all presets.
+
+### 6. Quick-Select Presets (`1–8`)
 * Two rows of 4 preset buttons (**1–4** and **5–8**) let you switch chords/scales rapidly while practicing or improvising.
 * **Switch:** Click a slot or press keys **`1`–`8`** on your keyboard. The number keys are ignored while Shift, Ctrl, Alt, or Cmd is held, so browser shortcuts like `Ctrl+1` still work.
 * **Overwrite a slot:** Dial in your `Root`, `Type`, and fret region, then **Shift+click** or **right-click** any slot to save it there. Presets persist in `localStorage`.
 
-### 6. Fret Region Slider
+### 7. Fret Region Slider
 * Drag the left and right handles above the fretboard to focus on a specific fret box (`0–15`). This is the main way to use the app; see [Why a Fret Window?](#why-a-fret-window)
 * Each preset slot remembers its own fret window, so switching chords can keep you in the same position or move you to a new one.
 * Open strings (and capoed open strings) remain visible and labeled even when the fret region is narrowed.
 * Click **Full neck** to reset back to `0–15`.
 
-### 7. Save, Load & Reload Configs
-* **Save config:** Exports your tuning, custom tuning, capo setup, toggles, fret region, and all 8 preset slots to a `.json` file.
+### 8. Save, Load & Reload Configs
+* **Save config:** Exports your tuning, custom tuning, capo setup, muted strings, toggles, fret region, and all 8 preset slots to a `.json` file.
 * **Load config:** Loads a saved `.json` configuration (existing 4-slot config files are supported and keep defaults for slots `5–8`).
 * **Reload last:** Re-reads the last saved/loaded config file from disk (or restores the last saved snapshot from `localStorage`), undoing unsaved tweaks.
 
@@ -155,6 +162,7 @@ Config files are plain JSON, so you can write or edit them by hand. Pitches are 
 | `tuning` | string | Tuning name exactly as shown in the menu, e.g. `"Standard (EADGBe)"`, `"DADGAD"`, or `"Custom…"` (with the `…` ellipsis character) |
 | `customTuning` | 6 numbers | Open-string pitches for `Custom…`, from string 6 (low) to string 1 (high). Standard tuning is `[4, 9, 2, 7, 11, 4]` |
 | `capos` | 6 numbers | Capo fret per string, from string 6 to string 1; `0` means no capo |
+| `mutedStrings` | 6 booleans | Optional. `true` hides that string's markers, from string 6 to string 1. If missing, all strings are on |
 | `root` | number | Root pitch (`0`–`11`) |
 | `type` | string | Scale/chord name exactly as listed in [Available Types](#available-types) |
 | `minFret`, `maxFret` | numbers | Fret region, `0`–`15` |

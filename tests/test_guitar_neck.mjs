@@ -115,6 +115,10 @@ async function assertInvariants(page, contextLabel = '') {
       }
       const strIdx = 5 - s;
       const cFret = capos[strIdx];
+      if (mutedStrings[strIdx]) {
+        errors.push(`Dot drawn on muted string ${strIdx}`);
+        continue;
+      }
       let fret;
       if (Math.abs(cx - (leftPad - 32)) < 0.5) {
         fret = 0;
@@ -166,6 +170,7 @@ async function assertInvariants(page, contextLabel = '') {
 
     // 5. Verify all open/capo-open strings in scale ARE rendered
     for (let strIdx = 0; strIdx < 6; strIdx++) {
+      if (mutedStrings[strIdx]) continue;
       const cFret = capos[strIdx];
       const pitch = ((openNotes[strIdx] + cFret) % 12 + 12) % 12;
       if (scaleNotes.has(pitch) && !seenCoords.has(`${strIdx}:${cFret}`)) {
@@ -193,6 +198,23 @@ async function assertInvariants(page, contextLabel = '') {
     }
     if ((showNames || showDegrees) && dotLabels.length !== dots.length) {
       errors.push(`Dot labels (${dotLabels.length}) !== dots (${dots.length})`);
+    }
+
+    // 8. Muted strings: one × per muted string, 6 click targets, Strings button + toggles in sync
+    const mutedCount = mutedStrings.filter(Boolean).length;
+    const xMarks = svg.querySelectorAll('text.muted-x').length;
+    if (xMarks !== mutedCount) errors.push(`Muted × marks=${xMarks}, expected=${mutedCount}`);
+    const hits = svg.querySelectorAll('rect.string-hit').length;
+    if (hits !== 6) errors.push(`String click targets=${hits}, expected 6`);
+    const strBtn = document.getElementById('toggle-strings');
+    const expectedStrText = mutedCount ? `Strings ${6 - mutedCount}/6` : 'Strings';
+    if (strBtn.textContent !== expectedStrText) {
+      errors.push(`Strings button text="${strBtn.textContent}", expected "${expectedStrText}"`);
+    }
+    if (strBtn.classList.contains('active') !== mutedCount > 0) errors.push('Strings active mismatch');
+    const toggles = Array.from(document.querySelectorAll('#string-toggles .string-toggle'));
+    if (toggles.length !== 6 || toggles.some((b, i) => b.classList.contains('active') === mutedStrings[i])) {
+      errors.push(`String toggle buttons out of sync with mutedStrings=${mutedStrings}`);
     }
 
     return errors;
@@ -314,6 +336,44 @@ async function runTests() {
     assert.equal(await page.locator('#toggle-capo').textContent(), 'Capo Custom');
     await assertInvariants(page, 'after reload persistence');
 
+    // Suite 3b: Muted strings (panel, quick buttons, label click, persistence, config round-trip)
+    await page.click('#toggle-strings');
+    assert.equal(await page.locator('#strings-panel').isHidden(), false);
+    await page.click('#strings-bass');
+    assert.deepEqual(await page.evaluate(() => mutedStrings), [false, false, false, false, true, true]);
+    await assertInvariants(page, 'bass (low 4)');
+    await page.click('#strings-five');
+    assert.deepEqual(await page.evaluate(() => mutedStrings), [true, false, false, false, false, false]);
+    await assertInvariants(page, '5-string');
+    await page.locator('#string-toggles .string-toggle').nth(3).click(); // mute G
+    assert.deepEqual(await page.evaluate(() => mutedStrings), [true, false, false, true, false, false]);
+    await assertInvariants(page, 'panel toggle G');
+    await page.locator('svg#neck rect.string-hit[data-string="0"]').click(); // unmute low E via label
+    assert.deepEqual(await page.evaluate(() => mutedStrings), [false, false, false, true, false, false]);
+    await assertInvariants(page, 'label click low E');
+    // Muted strings across the matrix of capos and patterns
+    for (const capoArr of [[0, 0, 0, 0, 0, 0], [2, 2, 2, 2, 2, 2], [3, 0, 2, 0, 3, 0]]) {
+      for (const muted of [[true, true, true, true, true, true], [false, true, false, true, false, true]]) {
+        await page.evaluate(([c, m]) => { capos = [...c]; updateCapoUI(); setMutedStrings([...m]); }, [capoArr, muted]);
+        for (const pat of ['Pentatonic minor', 'Major 9th']) {
+          await page.selectOption('#type', pat);
+          await assertInvariants(page, `muted=${muted} capo=${capoArr} ${pat}`);
+        }
+      }
+    }
+    await page.evaluate(() => setMutedStrings([false, false, false, false, true, true]));
+    assert.equal((await page.evaluate(() => buildConfig())).mutedStrings.join(), 'false,false,false,false,true,true');
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => mutedStrings), [false, false, false, false, true, true]);
+    assert.equal(await page.locator('#toggle-strings').textContent(), 'Strings 4/6');
+    await assertInvariants(page, 'muted after reload');
+    await page.locator('#toggle-strings').click();
+    await page.click('#strings-all');
+    assert.deepEqual(await page.evaluate(() => mutedStrings), [false, false, false, false, false, false]);
+    await page.click('#strings-done');
+    assert.equal(await page.locator('#strings-panel').isHidden(), true);
+    await page.evaluate(() => setMutedStrings([true, false, false, false, false, false])); // legacy load must reset this
+
     // Suite 4: Legacy 4-slot config load + Reload last
     const legacyConfig = {
       version: 1,
@@ -339,6 +399,7 @@ async function runTests() {
       await page.waitForFunction(() => document.getElementById('config-name').textContent === '.tmp_legacy_test_config');
       assert.equal(await page.locator('#tuning').inputValue(), 'Drop D (DADGBe)');
       assert.equal(await page.locator('#toggle-capo').textContent(), 'Capo');
+      assert.deepEqual(await page.evaluate(() => mutedStrings), [false, false, false, false, false, false]);
       assert.equal(await page.locator('#reload-config').evaluate(b => b.disabled), false);
       await assertInvariants(page, 'after legacy 4-slot config load');
 
@@ -360,7 +421,7 @@ async function runTests() {
     const allTuningKeys = ['Standard (EADGBe)', 'Drop D (DADGBe)', 'DADGAD', 'Custom…'];
 
     for (let step = 0; step < 150; step++) {
-      const action = Math.floor(rand() * 10);
+      const action = Math.floor(rand() * 11);
       if (action === 0) {
         await page.selectOption('#root', `${Math.floor(rand() * 12)}`);
       } else if (action === 1) {
@@ -389,6 +450,9 @@ async function runTests() {
         await page.click('#toggle-degrees');
       } else if (action === 8) {
         await page.click('#toggle-names');
+      } else if (action === 10) {
+        const randMuted = Array.from({ length: 6 }, () => rand() < 0.3);
+        await page.evaluate((arr) => setMutedStrings(arr), randMuted);
       } else {
         const randCapos = Array.from({ length: 6 }, () => (rand() < 0.5 ? 0 : Math.floor(rand() * 8)));
         await page.evaluate((arr) => {
@@ -402,7 +466,7 @@ async function runTests() {
     }
 
     assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
-    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, presets 1-8, legacy 4-slot config + reload, and 150-step random-walk fuzzing.');
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, presets 1-8, muted strings, legacy 4-slot config + reload, and 150-step random-walk fuzzing.');
   } finally {
     await browser.close();
     server.close();

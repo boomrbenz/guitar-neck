@@ -159,6 +159,9 @@
     text-align: right;
   }
 
+  .string-toggle { min-width: 34px; padding: 4px 8px; }
+  .string-toggle:not(.active) { text-decoration: line-through; opacity: 0.6; }
+
   .capo-str-item select,
   #capo-all {
     font-size: 12px;
@@ -459,6 +462,7 @@
     </div>
     <div class="control-group" style="margin-left:auto;">
       <button id="toggle-capo">Capo</button>
+      <button id="toggle-strings">Strings</button>
       <button id="toggle-degrees" class="active">Degrees</button>
       <button id="toggle-names" class="active">Note names</button>
     </div>
@@ -473,6 +477,21 @@
     <div class="control-group" style="margin-left:auto;">
       <button id="capo-clear">Clear</button>
       <button id="capo-done">Done</button>
+    </div>
+  </div>
+
+  <div id="strings-panel" class="capo-panel" hidden>
+    <div class="control-group">
+      <label>Strings</label>
+    </div>
+    <div id="string-toggles" class="capo-strings"></div>
+    <div class="control-group">
+      <button id="strings-bass" title="Show only the low four strings: the notes a 4-string bass (EADG) shares with standard tuning">Bass (low 4)</button>
+      <button id="strings-five" title="Hide the lowest string, e.g. Keith Richards' 5-string open G">5-string</button>
+    </div>
+    <div class="control-group" style="margin-left:auto;">
+      <button id="strings-all">All on</button>
+      <button id="strings-done">Done</button>
     </div>
   </div>
 
@@ -649,6 +668,18 @@ let capos = (() => {
     }
   } catch {}
   return [0, 0, 0, 0, 0, 0];
+})();
+// Muted strings show no markers (bass, 5-string setups). Index 0 = lowest string.
+const MUTED_STORAGE_KEY = 'guitar_neck_muted_v1';
+function sanitizeMuted(arr) {
+  return Array.isArray(arr) && arr.length === 6 ? arr.map(v => v === true) : null;
+}
+let mutedStrings = (() => {
+  try {
+    const m = sanitizeMuted(JSON.parse(localStorage.getItem(MUTED_STORAGE_KEY)));
+    if (m) return m;
+  } catch {}
+  return [false, false, false, false, false, false];
 })();
 
 function populateSelects() {
@@ -850,18 +881,31 @@ function draw() {
     const strIdx = STRINGS - 1 - s; // visual row 0 = string 5 (high e)
     const y = topPad + stringH * s;
     const sw = 0.5 + strIdx * 0.42; // low E thickest at bottom
-    svg.appendChild(el('line', {
+    const muted = mutedStrings[strIdx];
+    const line = {
       x1:leftPad-4, y1:y, x2:totalW-4, y2:y,
-      stroke:'rgba(160,150,130,0.6)', 'stroke-width':sw
-    }));
+      stroke: muted ? 'rgba(160,150,130,0.3)' : 'rgba(160,150,130,0.6)', 'stroke-width':sw
+    };
+    if (muted) line['stroke-dasharray'] = '3 5';
+    svg.appendChild(el('line', line));
 
     // String label (left of nut)
     svg.appendChild(el('text', {
       x:leftPad-12, y:y+4,
       'text-anchor':'middle','font-size':'11',
       'font-family':'system-ui,sans-serif',
-      fill:'rgba(100,95,88,0.85)', 'font-weight':'500'
+      fill: muted ? 'rgba(100,95,88,0.4)' : 'rgba(100,95,88,0.85)', 'font-weight':'500'
     }, strLabels[strIdx]));
+
+    // Muted marker: × where the open-string dot would go, as on a chord chart
+    if (muted) {
+      svg.appendChild(el('text', {
+        class:'muted-x', x:leftPad-32, y:y+5,
+        'text-anchor':'middle','font-size':'15',
+        'font-family':'system-ui,sans-serif',
+        fill:'rgba(100,95,88,0.6)'
+      }, '×'));
+    }
   }
 
   function formatDotLabel(pitch) {
@@ -907,6 +951,7 @@ function draw() {
   for (let s = 0; s < STRINGS; s++) {
     const strIdx = STRINGS - 1 - s;
     const y = topPad + stringH * s;
+    if (mutedStrings[strIdx]) continue;
     const openNote = openNotes[strIdx];
     const cFret = capos[strIdx];
 
@@ -954,6 +999,19 @@ function draw() {
         }, label));
       }
     }
+  }
+
+  // Click targets left of the nut: click a string's label to mute/unmute it
+  for (let s = 0; s < STRINGS; s++) {
+    const strIdx = STRINGS - 1 - s;
+    const hit = el('rect', {
+      class:'string-hit', 'data-string':strIdx,
+      x:0, y:topPad + stringH * s - stringH/2, width:leftPad-6, height:stringH,
+      fill:'transparent', style:'cursor:pointer'
+    });
+    hit.appendChild(el('title', {}, `${mutedStrings[strIdx] ? 'Unmute' : 'Mute'} string ${strLabels[strIdx]}`));
+    hit.addEventListener('click', () => toggleString(strIdx));
+    svg.appendChild(hit);
   }
 }
 
@@ -1207,6 +1265,56 @@ document.getElementById('capo-all').addEventListener('change', function() {
   draw();
 });
 
+function setMutedStrings(arr) {
+  mutedStrings = arr;
+  try { localStorage.setItem(MUTED_STORAGE_KEY, JSON.stringify(mutedStrings)); } catch {}
+  updateStringsUI();
+  draw();
+}
+
+function toggleString(i) {
+  const next = [...mutedStrings];
+  next[i] = !next[i];
+  setMutedStrings(next);
+}
+
+function updateStringsUI() {
+  const btn = document.getElementById('toggle-strings');
+  const on = mutedStrings.filter(m => !m).length;
+  btn.classList.toggle('active', on < 6);
+  btn.textContent = on < 6 ? `Strings ${on}/6` : 'Strings';
+
+  const { labels: strLabels } = getCurrentTuning();
+  const container = document.getElementById('string-toggles');
+  container.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const b = document.createElement('button');
+    b.className = 'string-toggle' + (mutedStrings[i] ? '' : ' active');
+    b.textContent = strLabels[i];
+    b.title = `String ${6 - i} (${strLabels[i]}): click to ${mutedStrings[i] ? 'show' : 'hide'} its markers`;
+    b.setAttribute('aria-pressed', !mutedStrings[i]);
+    b.addEventListener('click', () => toggleString(i));
+    container.appendChild(b);
+  }
+}
+
+document.getElementById('toggle-strings').addEventListener('click', () => {
+  const panel = document.getElementById('strings-panel');
+  panel.hidden = !panel.hidden;
+});
+document.getElementById('strings-done').addEventListener('click', () => {
+  document.getElementById('strings-panel').hidden = true;
+});
+document.getElementById('strings-all').addEventListener('click', () => {
+  setMutedStrings([false, false, false, false, false, false]);
+});
+document.getElementById('strings-bass').addEventListener('click', () => {
+  setMutedStrings([false, false, false, false, true, true]);
+});
+document.getElementById('strings-five').addEventListener('click', () => {
+  setMutedStrings([true, false, false, false, false, false]);
+});
+
 document.getElementById('toggle-degrees').addEventListener('click', function() {
   showDegrees = !showDegrees;
   this.classList.toggle('active', showDegrees);
@@ -1248,6 +1356,7 @@ function updateCustomTuningUI() {
       customTuning[i] = parseInt(this.value);
       saveCustomTuningToStorage();
       updateCapoUI();
+      updateStringsUI();
       draw();
     });
     wrap.appendChild(lbl);
@@ -1273,6 +1382,7 @@ document.getElementById('custom-tuning-done').addEventListener('click', () => {
       updateCustomTuningUI();
       document.getElementById('custom-tuning-panel').hidden = !isCustom;
       updateCapoUI();
+      updateStringsUI();
     }
     this.blur();
     draw();
@@ -1321,6 +1431,7 @@ function buildConfig() {
     tuning: document.getElementById('tuning').value,
     customTuning: [...customTuning],
     capos: [...capos],
+    mutedStrings: [...mutedStrings],
     root: parseInt(document.getElementById('root').value),
     type: document.getElementById('type').value,
     minFret,
@@ -1350,6 +1461,9 @@ function applyConfig(cfg) {
   }
   saveCaposToStorage();
   updateCapoUI();
+  mutedStrings = sanitizeMuted(cfg.mutedStrings) || [false, false, false, false, false, false];
+  try { localStorage.setItem(MUTED_STORAGE_KEY, JSON.stringify(mutedStrings)); } catch {}
+  updateStringsUI();
   if (typeof cfg.showDegrees === 'boolean') {
     showDegrees = cfg.showDegrees;
     document.getElementById('toggle-degrees').classList.toggle('active', showDegrees);
@@ -1577,6 +1691,7 @@ document.getElementById('config-file').addEventListener('change', async function
 populateSelects();
 updateCustomTuningUI();
 updateCapoUI();
+updateStringsUI();
 try {
   const savedName = localStorage.getItem(LAST_FILENAME_KEY);
   if (savedName && lastConfigSnapshot) updateConfigNameUI(savedName);
