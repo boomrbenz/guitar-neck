@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Neck Visualization</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #8a8980;
+    --radius: 8px;
+    --root-fill: #185FA5;
+    --root-stroke: #0C447C;
+    --root-text: #E6F1FB;
+    --tone-fill: #0F6E56;
+    --tone-stroke: #085041;
+    --tone-text: #E1F5EE;
+    --open-fill: #444441;
+    --open-stroke: #888780;
+    --open-text: #D3D1C7;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --surface: #2a2a28;
+      --surface2: #242422;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --text: #e8e7e2;
+      --text2: #a0a09a;
+      --text3: #6a6a64;
+      --root-fill: #185FA5;
+      --root-stroke: #378ADD;
+      --root-text: #E6F1FB;
+      --tone-fill: #0F6E56;
+      --tone-stroke: #1D9E75;
+      --tone-text: #E1F5EE;
+      --open-fill: #5f5e5a;
+      --open-stroke: #888780;
+      --open-text: #D3D1C7;
+    }
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    font-size: 1.3rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 920px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 1rem;
+    align-items: center;
+  }
+
+  .capo-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    margin-bottom: 1rem;
+    border-radius: var(--radius);
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+  }
+
+  .capo-panel[hidden] { display: none; }
+
+  .capo-strings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .capo-str-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .capo-str-item span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    min-width: 14px;
+    text-align: right;
+  }
+
+  .capo-str-item select,
+  #capo-all {
+    font-size: 12px;
+    padding: 4px 22px 4px 7px;
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 12px;
+    color: var(--text2);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  select {
+    font-size: 13px;
+    padding: 6px 28px 6px 10px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  select:focus { outline: 2px solid var(--root-fill); outline-offset: 1px; }
+
+  button {
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  button.active {
+    background: var(--root-fill);
+    color: var(--root-text);
+    border-color: var(--root-stroke);
+  }
+
+  button:hover:not(.active) { background: var(--border); }
+
+  .neck-scroll { overflow-x: auto; padding-bottom: 4px; }
+
+  .region-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .region-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .region-badge {
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    padding: 2px 8px;
+  }
+
+  .region-slider-wrap {
+    position: relative;
+    width: 766px;
+    height: 24px;
+    margin-left: 15px;
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+  }
+
+  .region-track {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border2);
+  }
+
+  .region-range {
+    position: absolute;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--root-fill);
+  }
+
+  .region-slider {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .region-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    pointer-events: auto;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--root-fill);
+    border: 2px solid var(--surface);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    cursor: grab;
+  }
+
+  .region-slider::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(1.1); }
+
+  .region-slider::-moz-range-thumb {
+    pointer-events: auto;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--root-fill);
+    border: 2px solid var(--surface);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    cursor: grab;
+  }
+
+  svg { display: block; }
+
+  .preset-wrap {
+    margin-bottom: 1rem;
+  }
+
+  .preset-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (max-width: 640px) {
+    .preset-bar {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .preset-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    text-align: left;
+    min-width: 0;
+  }
+
+  .preset-key {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--border);
+    color: var(--text2);
+  }
+
+  .preset-btn.active .preset-key {
+    background: rgba(255,255,255,0.22);
+    color: var(--root-text);
+  }
+
+  .preset-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .preset-fret-tag {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 10px;
+    opacity: 0.75;
+  }
+
+  .preset-hint {
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .legend {
+    display: flex;
+    gap: 18px;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .config-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .config-name {
+    font-size: 12px;
+    color: var(--text);
+    font-style: italic;
+    margin-right: 2px;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .config-name:empty {
+    display: none;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .legend-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+  }
+
+  .divider {
+    border: none;
+    border-top: 0.5px solid var(--border);
+    margin: 1rem 0;
+  }
+
+  footer {
+    margin-top: 1.5rem;
+    font-size: 11px;
+    color: var(--text3);
+  }
+</style>
+</head>
+<body>
+
+<h1>Guitar Neck Visualization</h1>
+
+<div class="card">
+  <div class="controls">
+    <div class="control-group">
+      <label>Root</label>
+      <select id="root"></select>
+    </div>
+    <div class="control-group">
+      <label>Type</label>
+      <select id="type"></select>
+    </div>
+    <div class="control-group">
+      <label>Tuning</label>
+      <select id="tuning"></select>
+      <button id="edit-custom-tuning" hidden>Edit</button>
+    </div>
+    <div class="control-group" style="margin-left:auto;">
+      <button id="toggle-capo">Capo</button>
+      <button id="toggle-degrees" class="active">Degrees</button>
+      <button id="toggle-names" class="active">Note names</button>
+    </div>
+  </div>
+
+  <div id="capo-panel" class="capo-panel" hidden>
+    <div class="control-group">
+      <label>All</label>
+      <select id="capo-all"></select>
+    </div>
+    <div id="capo-strings" class="capo-strings"></div>
+    <div class="control-group" style="margin-left:auto;">
+      <button id="capo-clear">Clear</button>
+      <button id="capo-done">Done</button>
+    </div>
+  </div>
+
+  <div id="custom-tuning-panel" class="capo-panel" hidden>
+    <div class="control-group">
+      <label>Custom tuning</label>
+    </div>
+    <div id="custom-tuning-strings" class="capo-strings"></div>
+    <div class="control-group" style="margin-left:auto;">
+      <button id="custom-tuning-done">Done</button>
+    </div>
+  </div>
+
+  <div class="preset-wrap">
+    <div id="preset-bar" class="preset-bar"></div>
+    <div class="preset-hint">Click or press 1–8 to switch · Shift+click or right-click a slot to save current view</div>
+  </div>
+
+  <div class="region-bar">
+    <div class="region-info">
+      <label>Fret region</label>
+      <span id="region-label" class="region-badge">All (0–15)</span>
+    </div>
+    <button id="reset-region" disabled>Full neck</button>
+  </div>
+
+  <div class="neck-scroll">
+    <div class="region-slider-wrap">
+      <div class="region-track"></div>
+      <div id="region-range" class="region-range"></div>
+      <input id="fret-min" class="region-slider" type="range" min="0" max="15" value="0" step="1" aria-label="Minimum fret">
+      <input id="fret-max" class="region-slider" type="range" min="0" max="15" value="15" step="1" aria-label="Maximum fret">
+    </div>
+    <svg id="neck"></svg>
+  </div>
+
+  <hr class="divider">
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#185FA5;"></div>Root note
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#B22222;"></div>Third degree
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#B45309;"></div>Seventh degree
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#0F6E56;"></div>Scale / chord tone
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#444441;border:1px solid #888780;"></div>Open string tone
+    </div>
+    <div class="config-actions">
+      <span id="config-name" class="config-name"></span>
+      <button id="reload-config" disabled>Reload last</button>
+      <button id="save-config">Save config</button>
+      <button id="load-config">Load config</button>
+      <input id="config-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</div>
+
+<script>
+const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NOTE_NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+
+const PATTERNS = {
+  'Major scale':           [0,2,4,5,7,9,11],
+  'Natural minor scale':   [0,2,3,5,7,8,10],
+  'Harmonic minor scale':  [0,2,3,5,7,8,11],
+  'Melodic minor scale':   [0,2,3,5,7,9,11],
+  'Pentatonic major':      [0,2,4,7,9],
+  'Pentatonic minor':      [0,3,5,7,10],
+  'Blues scale':           [0,3,5,6,7,10],
+  'Dorian mode':           [0,2,3,5,7,9,10],
+  'Phrygian mode':         [0,1,3,5,7,8,10],
+  'Lydian mode':           [0,2,4,6,7,9,11],
+  'Mixolydian mode':       [0,2,4,5,7,9,10],
+  'Locrian mode':          [0,1,3,5,6,8,10],
+  'Whole tone scale':      [0,2,4,6,8,10],
+  'Diminished scale':      [0,2,3,5,6,8,9,11],
+  '─── Chords ───':        null,
+  'Major triad':           [0,4,7],
+  'Minor triad':           [0,3,7],
+  'Augmented triad':       [0,4,8],
+  'Diminished triad':      [0,3,6],
+  'Power chord':           [0,7],
+  'Sus2 chord':            [0,2,7],
+  'Sus4 chord':            [0,5,7],
+  'Major 7th':             [0,4,7,11],
+  'Minor 7th':             [0,3,7,10],
+  'Dominant 7th':          [0,4,7,10],
+  'Minor maj7':            [0,3,7,11],
+  'Half-dim 7th':          [0,3,6,10],
+  'Diminished 7th':        [0,3,6,9],
+  'Major 9th':             [0,4,7,11,14],
+  'Minor 9th':             [0,3,7,10,14],
+  'Add9':                  [0,4,7,14],
+};
+
+const TUNINGS = {
+  'Standard (EADGBe)':   [4,9,2,7,11,4],
+  'Drop D (DADGBe)':     [2,9,2,7,11,4],
+  'Drop C (CGCFAd)':     [0,7,0,5,9,2],
+  'Open G (DGDGBd)':     [2,7,2,7,11,2],
+  'Open D (DADf#Ad)':    [2,9,2,6,9,2],
+  'Open E (EBE G#Be)':   [4,11,4,8,11,4],
+  'Open A (EAEAc#e)':    [4,9,4,9,1,4],
+  'DADGAD':              [2,9,2,7,9,2],
+  'Half step down (Eb)': [3,8,1,6,10,3],
+  'Full step down (D)':  [2,7,0,5,9,2],
+};
+
+const TUNING_LABELS = {
+  'Standard (EADGBe)':   ['E','A','D','G','B','e'],
+  'Drop D (DADGBe)':     ['D','A','D','G','B','e'],
+  'Drop C (CGCFAd)':     ['C','G','C','F','A','d'],
+  'Open G (DGDGBd)':     ['D','G','D','G','B','d'],
+  'Open D (DADf#Ad)':    ['D','A','D','F♯','A','d'],
+  'Open E (EBE G#Be)':   ['E','B','E','G♯','B','e'],
+  'Open A (EAEAc#e)':    ['E','A','E','A','C♯','e'],
+  'DADGAD':              ['D','A','D','G','A','D'],
+  'Half step down (Eb)': ['E♭','A♭','D♭','G♭','B♭','e♭'],
+  'Full step down (D)':  ['D','G','C','F','A','d'],
+};
+
+const DEFAULT_DEGREES = {
+  0: '1', 1: '♭2', 2: '2', 3: '♭3', 4: '3', 5: '4',
+  6: '♭5', 7: '5', 8: '♭6', 9: '6', 10: '♭7', 11: '7',
+  14: '9'
+};
+
+const DEGREE_OVERRIDES = {
+  'Lydian mode':      { 6: '♯4' },
+  'Whole tone scale': { 6: '♯4', 8: '♯5' },
+  'Augmented triad':  { 8: '♯5' },
+  'Diminished 7th':   { 9: '♭♭7' },
+};
+
+const CAPOS_STORAGE_KEY = 'guitar_neck_capos_v1';
+const CUSTOM_TUNING_KEY = 'guitar_neck_custom_tuning_v1';
+const CUSTOM_TUNING_OPTION = 'Custom…';
+let showNames = true;
+let showDegrees = true;
+let minFret = 0;
+let maxFret = 15;
+let customTuning = (() => {
+  try {
+    const raw = localStorage.getItem(CUSTOM_TUNING_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === 6) {
+        return parsed.map(v => Number.isInteger(v) ? ((v % 12) + 12) % 12 : 4);
+      }
+    }
+  } catch {}
+  return [4, 9, 2, 7, 11, 4];
+})();
+let capos = (() => {
+  try {
+    const raw = localStorage.getItem(CAPOS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === 6) {
+        return parsed.map(v => Number.isInteger(v) ? Math.max(0, Math.min(12, v)) : 0);
+      }
+    }
+  } catch {}
+  return [0, 0, 0, 0, 0, 0];
+})();
+
+function populateSelects() {
+  const rootSel = document.getElementById('root');
+  NOTE_NAMES.forEach((n,i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = n;
+    rootSel.appendChild(o);
+  });
+  rootSel.value = 9;
+
+  const typeSel = document.getElementById('type');
+  Object.keys(PATTERNS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k;
+    if (PATTERNS[k] === null) {
+      o.disabled = true;
+      o.textContent = k;
+    } else {
+      o.textContent = k;
+    }
+    typeSel.appendChild(o);
+  });
+  typeSel.value = 'Pentatonic minor';
+
+  const tuningSel = document.getElementById('tuning');
+  Object.keys(TUNINGS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = k;
+    tuningSel.appendChild(o);
+  });
+  const customOpt = document.createElement('option');
+  customOpt.value = CUSTOM_TUNING_OPTION;
+  customOpt.textContent = CUSTOM_TUNING_OPTION;
+  tuningSel.appendChild(customOpt);
+}
+
+function getCurrentTuning() {
+  const tuningKey = document.getElementById('tuning').value;
+  if (tuningKey === CUSTOM_TUNING_OPTION) {
+    return {
+      pitches: customTuning,
+      labels: customTuning.map((p, i) => (i === 5 && NOTE_NAMES[p].length === 1) ? NOTE_NAMES[p].toLowerCase() : NOTE_NAMES[p]),
+    };
+  }
+  return {
+    pitches: TUNINGS[tuningKey] || TUNINGS['Standard (EADGBe)'],
+    labels: TUNING_LABELS[tuningKey] || TUNING_LABELS['Standard (EADGBe)'],
+  };
+}
+
+function draw() {
+  const root = parseInt(document.getElementById('root').value);
+  const type = document.getElementById('type').value;
+  const tuningKey = document.getElementById('tuning').value;
+
+  if (!PATTERNS[type]) return;
+
+  const pattern = PATTERNS[type];
+  const scaleNotes = new Set(pattern.map(i => ((root + i) % 12 + 12) % 12));
+  const degreeMap = new Map();
+  const degreeOverrides = DEGREE_OVERRIDES[type] || {};
+  pattern.forEach(interval => {
+    const pitch = ((root + interval) % 12 + 12) % 12;
+    if (!degreeMap.has(pitch)) {
+      degreeMap.set(pitch, degreeOverrides[interval] ?? DEFAULT_DEGREES[interval] ?? DEFAULT_DEGREES[interval % 12]);
+    }
+  });
+
+  // Find the third by looking for a minor third (3) or major third (4) interval.
+  // Do NOT use array index — pentatonic/blues skip degrees so index 2 is wrong.
+  // Sus chords and power chords have no third; return null for those.
+  const thirdInterval = pattern.find(i => i === 3 || i === 4) ?? null;
+  const thirdPitch = thirdInterval !== null ? ((root + thirdInterval) % 12 + 12) % 12 : null;
+  const fifthInterval = pattern.find(i => i === 7) ?? null;
+  const fifthPitch = fifthInterval !== null ? ((root + fifthInterval) % 12 + 12) % 12 : null;
+  const seventhInterval = pattern.find(i => i === 10 || i === 11) ?? null;
+  const seventhPitch = seventhInterval !== null ? ((root + seventhInterval) % 12 + 12) % 12 : null;
+
+  function dotColors(pitch, isRoot) {
+    const isThird = !isRoot && thirdPitch !== null && pitch === thirdPitch;
+    const isSeventh = !isRoot && !isThird && seventhPitch !== null && pitch === seventhPitch;
+    if (isRoot)    return { fill:'#185FA5', stroke:'#0C447C', text:'#E6F1FB' };
+    if (isThird)   return { fill:'#B22222', stroke:'#7a1010', text:'#FFE8E8' };
+    if (isSeventh) return { fill:'#B45309', stroke:'#78350F', text:'#FEF3C7' };
+    return         { fill:'#0F6E56', stroke:'#085041', text:'#E1F5EE' };
+  }
+
+  function openDotColors(pitch, isRoot) {
+    const isThird = !isRoot && thirdPitch !== null && pitch === thirdPitch;
+    const isFifth = !isRoot && !isThird && fifthPitch !== null && pitch === fifthPitch;
+    const isSeventh = !isRoot && !isThird && !isFifth && seventhPitch !== null && pitch === seventhPitch;
+    if (isRoot)    return { fill:'#185FA5', stroke:'#0C447C', text:'#E6F1FB' };
+    if (isThird)   return { fill:'#B22222', stroke:'#7a1010', text:'#FFE8E8' };
+    if (isSeventh) return { fill:'#B45309', stroke:'#78350F', text:'#FEF3C7' };
+    if (isFifth)   return { fill:'#0F6E56', stroke:'#085041', text:'#E1F5EE' };
+    return         { fill:'#444441', stroke:'#888780', text:'#D3D1C7' };
+  }
+
+  const { pitches: openNotes, labels: strLabels } = getCurrentTuning();
+
+  const FRETS = 15;
+  const STRINGS = 6;
+  const fretW = 50;
+  const stringH = 30;
+  const leftPad = 48;
+  const topPad = 30;
+  const dotR = 12.5;
+  const totalW = leftPad + fretW * (FRETS + 1) + 8;
+  const totalH = topPad + stringH * (STRINGS - 1) + 50;
+
+  const svg = document.getElementById('neck');
+  svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('height', totalH);
+  svg.innerHTML = '';
+
+  function el(tag, attrs, text) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k,v));
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // Use CSS vars via currentColor trick — inline style on svg
+  svg.style.background = 'transparent';
+
+  // Neck background
+  svg.appendChild(el('rect', {
+    x: leftPad-4, y: topPad - 8,
+    width: fretW * FRETS + 8, height: stringH * (STRINGS-1) + 16,
+    fill: '#c4a97a', rx: 4, opacity: '0.18'
+  }));
+
+  // Dim frets outside selected region
+  if (minFret > 1) {
+    svg.appendChild(el('rect', {
+      x: leftPad - 4, y: topPad - 8,
+      width: fretW * (minFret - 1) + 4, height: stringH * (STRINGS - 1) + 16,
+      fill: 'rgba(128,128,120,0.2)', rx: 4
+    }));
+  }
+  if (maxFret < FRETS) {
+    const startX = leftPad + fretW * maxFret;
+    svg.appendChild(el('rect', {
+      x: startX, y: topPad - 8,
+      width: (leftPad + fretW * FRETS + 4) - startX, height: stringH * (STRINGS - 1) + 16,
+      fill: 'rgba(128,128,120,0.2)', rx: 4
+    }));
+  }
+
+  // Fret position markers (on fretboard and below fret numbers)
+  [3,5,7,9,12,15].forEach(f => {
+    const x = leftPad + fretW * f - fretW/2;
+    const midY = topPad + stringH * 2.5;
+    const markerY = topPad + stringH * (STRINGS - 1) + 34;
+    const style = 'fill:#ffffff;stroke:rgba(0,0,0,0.15);stroke-width:0.8';
+    if (f === 12) {
+      svg.appendChild(el('circle', {cx:x, cy:midY-9, r:4, style}));
+      svg.appendChild(el('circle', {cx:x, cy:midY+9, r:4, style}));
+      svg.appendChild(el('circle', {cx:x-6, cy:markerY, r:4, style}));
+      svg.appendChild(el('circle', {cx:x+6, cy:markerY, r:4, style}));
+    } else {
+      svg.appendChild(el('circle', {cx:x, cy:midY, r:5, style}));
+      svg.appendChild(el('circle', {cx:x, cy:markerY, r:4.5, style}));
+    }
+  });
+
+  // Fret wires
+  for (let f = 1; f <= FRETS; f++) {
+    const x = leftPad + fretW * f;
+    const thick = f === 12 ? 2.5 : 1.2;
+    svg.appendChild(el('line', {
+      x1:x, y1:topPad-6, x2:x, y2:topPad+stringH*(STRINGS-1)+6,
+      stroke:'#9a9080', 'stroke-width':thick, 'stroke-linecap':'round'
+    }));
+  }
+
+  // Nut
+  svg.appendChild(el('rect', {
+    x:leftPad-5, y:topPad-7,
+    width:6, height:stringH*(STRINGS-1)+14,
+    fill:'#c8bfa8', rx:2
+  }));
+
+  // Fret numbers
+  for (let f = 1; f <= FRETS; f++) {
+    const x = leftPad + fretW * f - fretW/2;
+    svg.appendChild(el('text', {
+      x, y:topPad+stringH*(STRINGS-1)+20,
+      'text-anchor':'middle','font-size':'10',
+      'font-family':'system-ui,sans-serif',
+      fill:'rgba(100,95,88,0.7)'
+    }, `${f}`));
+  }
+
+  // Strings — drawn top=high e (index 5), bottom=low E (index 0)
+  for (let s = 0; s < STRINGS; s++) {
+    const strIdx = STRINGS - 1 - s; // visual row 0 = string 5 (high e)
+    const y = topPad + stringH * s;
+    const sw = 0.5 + strIdx * 0.42; // low E thickest at bottom
+    svg.appendChild(el('line', {
+      x1:leftPad-4, y1:y, x2:totalW-4, y2:y,
+      stroke:'rgba(160,150,130,0.6)', 'stroke-width':sw
+    }));
+
+    // String label (left of nut)
+    svg.appendChild(el('text', {
+      x:leftPad-12, y:y+4,
+      'text-anchor':'middle','font-size':'11',
+      'font-family':'system-ui,sans-serif',
+      fill:'rgba(100,95,88,0.85)', 'font-weight':'500'
+    }, strLabels[strIdx]));
+  }
+
+  function formatDotLabel(pitch) {
+    const deg = degreeMap.get(pitch) || '';
+    const name = NOTE_NAMES[pitch];
+    if (showDegrees && showNames) return `${deg}${name}`;
+    if (showNames) return name;
+    if (showDegrees) return deg;
+    return '';
+  }
+
+  function dotFontSize(label) {
+    if (label.length >= 4) return '7.2';
+    if (label.length === 3) return '8';
+    return '9';
+  }
+
+  // Draw capo bars (grouped across adjacent visual strings sharing the same capo fret)
+  for (let s = 0; s < STRINGS; ) {
+    const strIdx = STRINGS - 1 - s;
+    const cFret = capos[strIdx];
+    if (cFret <= 0) { s++; continue; }
+    let endS = s;
+    while (endS + 1 < STRINGS && capos[STRINGS - 1 - (endS + 1)] === cFret) {
+      endS++;
+    }
+    const yTop = topPad + stringH * s - 9;
+    const yBot = topPad + stringH * endS + 9;
+    svg.appendChild(el('rect', {
+      x: leftPad + fretW * cFret - 7,
+      y: yTop,
+      width: 5,
+      height: yBot - yTop,
+      rx: 2,
+      fill: '#444441',
+      stroke: '#888780',
+      'stroke-width': '0.9'
+    }));
+    s = endS + 1;
+  }
+
+  // Draw note dots
+  for (let s = 0; s < STRINGS; s++) {
+    const strIdx = STRINGS - 1 - s;
+    const y = topPad + stringH * s;
+    const openNote = openNotes[strIdx];
+    const cFret = capos[strIdx];
+
+    if (cFret === 0) {
+      // Open string note (shown left of nut)
+      const openPitch = ((openNote % 12) + 12) % 12;
+      if (scaleNotes.has(openPitch)) {
+        const isRoot = openPitch === root;
+        const cx = leftPad - 32;
+        const c = openDotColors(openPitch, isRoot);
+        svg.appendChild(el('circle', {cx, cy:y, r:dotR,
+          fill:c.fill, stroke:c.stroke, 'stroke-width':'1.5'}));
+        const label = formatDotLabel(openPitch);
+        if (label) {
+          svg.appendChild(el('text', {x:cx, y,
+            'text-anchor':'middle', 'dominant-baseline':'central',
+            'font-size':dotFontSize(label),
+            'font-family':'system-ui,sans-serif',
+            fill:c.text,'font-weight':'600'
+          }, label));
+        }
+      }
+    }
+
+    // Fretted positions (and capoed open string at cFret)
+    for (let f = Math.max(1, cFret); f <= FRETS; f++) {
+      const isCapoOpen = cFret > 0 && f === cFret;
+      if (!isCapoOpen && (f < minFret || f > maxFret)) continue;
+      const pitch = ((openNote + f) % 12 + 12) % 12;
+      if (!scaleNotes.has(pitch)) continue;
+      const isRoot = pitch === root;
+      const cx = leftPad + fretW * f - fretW/2;
+      const c = isCapoOpen ? openDotColors(pitch, isRoot) : dotColors(pitch, isRoot);
+
+      svg.appendChild(el('circle', {cx, cy:y, r:dotR,
+        fill:c.fill, stroke:c.stroke, 'stroke-width': isCapoOpen ? '1.5' : '1.2'}));
+
+      const label = formatDotLabel(pitch);
+      if (label) {
+        svg.appendChild(el('text', {x:cx, y,
+          'text-anchor':'middle', 'dominant-baseline':'central',
+          'font-size':dotFontSize(label),
+          'font-family':'system-ui,sans-serif',
+          fill:c.text,'font-weight':'600'
+        }, label));
+      }
+    }
+  }
+}
+
+function updateRegionUI() {
+  const minEl = document.getElementById('fret-min');
+  const maxEl = document.getElementById('fret-max');
+  const rangeEl = document.getElementById('region-range');
+  const labelEl = document.getElementById('region-label');
+  const resetEl = document.getElementById('reset-region');
+
+  minEl.value = minFret;
+  maxEl.value = maxFret;
+  minEl.style.zIndex = (minFret === 15 && maxFret === 15) ? '3' : '2';
+  maxEl.style.zIndex = (minFret === 15 && maxFret === 15) ? '2' : '3';
+
+  const trackWidth = 750; // 766px wrap - 16px thumb padding
+  const leftPx = 8 + (minFret / 15) * trackWidth;
+  const rightPx = 8 + (maxFret / 15) * trackWidth;
+  rangeEl.style.left = `${leftPx}px`;
+  rangeEl.style.width = `${Math.max(0, rightPx - leftPx)}px`;
+
+  if (minFret === 0 && maxFret === 15) {
+    labelEl.textContent = 'All (0–15)';
+    resetEl.disabled = true;
+  } else if (minFret === maxFret) {
+    labelEl.textContent = minFret === 0 ? 'Open (0)' : `Fret ${minFret}`;
+    resetEl.disabled = false;
+  } else {
+    labelEl.textContent = `Frets ${minFret}–${maxFret}`;
+    resetEl.disabled = false;
+  }
+}
+
+const PRESETS_STORAGE_KEY = 'guitar_neck_presets_v1';
+const DEFAULT_PRESETS = [
+  { root: 9, type: 'Pentatonic minor', minFret: 0, maxFret: 15 },
+  { root: 9, type: 'Minor 7th',        minFret: 0, maxFret: 15 },
+  { root: 2, type: 'Minor 7th',        minFret: 0, maxFret: 15 },
+  { root: 4, type: 'Dominant 7th',     minFret: 0, maxFret: 15 },
+  { root: 0, type: 'Major triad',      minFret: 0, maxFret: 15 },
+  { root: 7, type: 'Dominant 7th',     minFret: 0, maxFret: 15 },
+  { root: 5, type: 'Major 7th',        minFret: 0, maxFret: 15 },
+  { root: 9, type: 'Blues scale',      minFret: 0, maxFret: 15 },
+];
+
+function sanitizePreset(p, fallback) {
+  const rootVal = Number.isInteger(p?.root) && p.root >= 0 && p.root < 12 ? p.root : fallback.root;
+  const typeVal = PATTERNS[p?.type] ? p.type : fallback.type;
+  const minVal = Number.isInteger(p?.minFret) ? Math.max(0, Math.min(15, p.minFret)) : 0;
+  const maxVal = Number.isInteger(p?.maxFret) ? Math.max(minVal, Math.min(15, p.maxFret)) : 15;
+  return { root: rootVal, type: typeVal, minFret: minVal, maxFret: maxVal };
+}
+
+function loadPresets() {
+  try {
+    const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return DEFAULT_PRESETS.map((def, i) => parsed[i] ? sanitizePreset(parsed[i], def) : { ...def });
+      }
+    }
+  } catch {}
+  return DEFAULT_PRESETS.map(p => ({ ...p }));
+}
+
+function savePresetsToStorage() {
+  try {
+    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(presets));
+  } catch {}
+}
+
+let presets = loadPresets();
+let activePreset = 0;
+
+function renderPresets() {
+  const bar = document.getElementById('preset-bar');
+  bar.innerHTML = '';
+  presets.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn' + (activePreset === idx ? ' active' : '');
+    btn.title = `Slot ${idx + 1}: ${NOTE_NAMES[p.root]} ${p.type} (Frets ${p.minFret}–${p.maxFret}). Shift+click or right-click to overwrite.`;
+
+    const keyEl = document.createElement('span');
+    keyEl.className = 'preset-key';
+    keyEl.textContent = `${idx + 1}`;
+
+    const textEl = document.createElement('span');
+    textEl.className = 'preset-text';
+    textEl.textContent = `${NOTE_NAMES[p.root]} · ${p.type}`;
+
+    btn.appendChild(keyEl);
+    btn.appendChild(textEl);
+
+    if (p.minFret !== 0 || p.maxFret !== 15) {
+      const tag = document.createElement('span');
+      tag.className = 'preset-fret-tag';
+      tag.textContent = `${p.minFret}–${p.maxFret}`;
+      btn.appendChild(tag);
+    }
+
+    btn.addEventListener('click', (e) => {
+      if (e.shiftKey) {
+        saveSlot(idx);
+      } else {
+        applyPreset(idx);
+      }
+    });
+
+    btn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      saveSlot(idx);
+    });
+
+    bar.appendChild(btn);
+  });
+}
+
+function applyPreset(idx) {
+  const p = presets[idx];
+  if (!p) return;
+  activePreset = idx;
+  document.getElementById('root').value = p.root;
+  document.getElementById('type').value = p.type;
+  minFret = Math.min(p.minFret, p.maxFret);
+  maxFret = Math.max(p.minFret, p.maxFret);
+  updateRegionUI();
+  renderPresets();
+  draw();
+}
+
+function saveSlot(idx) {
+  presets[idx] = {
+    root: parseInt(document.getElementById('root').value),
+    type: document.getElementById('type').value,
+    minFret,
+    maxFret,
+  };
+  activePreset = idx;
+  savePresetsToStorage();
+  renderPresets();
+}
+
+function clearActivePreset() {
+  if (activePreset !== null) {
+    activePreset = null;
+    renderPresets();
+  }
+}
+
+document.getElementById('fret-min').addEventListener('input', function() {
+  minFret = Math.min(parseInt(this.value), maxFret);
+  clearActivePreset();
+  updateRegionUI();
+  draw();
+});
+
+document.getElementById('fret-max').addEventListener('input', function() {
+  maxFret = Math.max(parseInt(this.value), minFret);
+  clearActivePreset();
+  updateRegionUI();
+  draw();
+});
+
+document.getElementById('reset-region').addEventListener('click', function() {
+  minFret = 0;
+  maxFret = 15;
+  clearActivePreset();
+  updateRegionUI();
+  draw();
+});
+
+function saveCaposToStorage() {
+  try { localStorage.setItem(CAPOS_STORAGE_KEY, JSON.stringify(capos)); } catch {}
+}
+
+function populateCapoOptions(sel, zeroLabel) {
+  sel.innerHTML = '';
+  for (let f = 0; f <= 12; f++) {
+    const o = document.createElement('option');
+    o.value = f;
+    o.textContent = f === 0 ? zeroLabel : `${f}`;
+    sel.appendChild(o);
+  }
+}
+
+function updateCapoUI() {
+  const btn = document.getElementById('toggle-capo');
+  const allSel = document.getElementById('capo-all');
+  const stringsEl = document.getElementById('capo-strings');
+  const { labels: strLabels } = getCurrentTuning();
+
+  const allSame = capos.every(c => c === capos[0]);
+  const anyActive = capos.some(c => c > 0);
+
+  btn.classList.toggle('active', anyActive);
+  if (!anyActive) {
+    btn.textContent = 'Capo';
+  } else if (allSame) {
+    btn.textContent = `Capo ${capos[0]}`;
+  } else {
+    btn.textContent = 'Capo Custom';
+  }
+
+  if (allSel.options.length === 0) populateCapoOptions(allSel, 'Off');
+  allSel.value = allSame ? `${capos[0]}` : '0';
+
+  stringsEl.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const wrap = document.createElement('div');
+    wrap.className = 'capo-str-item';
+    const lbl = document.createElement('span');
+    lbl.textContent = strLabels[i];
+    const sel = document.createElement('select');
+    sel.ariaLabel = `Capo fret for string ${strLabels[i]}`;
+    populateCapoOptions(sel, '–');
+    sel.value = `${capos[i]}`;
+    sel.addEventListener('change', function() {
+      capos[i] = parseInt(this.value);
+      saveCaposToStorage();
+      updateCapoUI();
+      draw();
+    });
+    wrap.appendChild(lbl);
+    wrap.appendChild(sel);
+    stringsEl.appendChild(wrap);
+  }
+}
+
+document.getElementById('toggle-capo').addEventListener('click', () => {
+  const panel = document.getElementById('capo-panel');
+  panel.hidden = !panel.hidden;
+});
+
+document.getElementById('capo-done').addEventListener('click', () => {
+  document.getElementById('capo-panel').hidden = true;
+});
+
+document.getElementById('capo-clear').addEventListener('click', () => {
+  capos = [0, 0, 0, 0, 0, 0];
+  saveCaposToStorage();
+  updateCapoUI();
+  draw();
+});
+
+document.getElementById('capo-all').addEventListener('change', function() {
+  const fret = parseInt(this.value);
+  capos = [fret, fret, fret, fret, fret, fret];
+  saveCaposToStorage();
+  updateCapoUI();
+  draw();
+});
+
+document.getElementById('toggle-degrees').addEventListener('click', function() {
+  showDegrees = !showDegrees;
+  this.classList.toggle('active', showDegrees);
+  draw();
+});
+
+document.getElementById('toggle-names').addEventListener('click', function() {
+  showNames = !showNames;
+  this.classList.toggle('active', showNames);
+  draw();
+});
+
+function saveCustomTuningToStorage() {
+  try { localStorage.setItem(CUSTOM_TUNING_KEY, JSON.stringify(customTuning)); } catch {}
+}
+
+function updateCustomTuningUI() {
+  const isCustom = document.getElementById('tuning').value === CUSTOM_TUNING_OPTION;
+  document.getElementById('edit-custom-tuning').hidden = !isCustom;
+  if (!isCustom) document.getElementById('custom-tuning-panel').hidden = true;
+
+  const container = document.getElementById('custom-tuning-strings');
+  container.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const wrap = document.createElement('div');
+    wrap.className = 'capo-str-item';
+    const lbl = document.createElement('span');
+    lbl.textContent = `${6 - i}`;
+    const sel = document.createElement('select');
+    sel.ariaLabel = `String ${6 - i} open note`;
+    NOTE_NAMES.forEach((n, pitch) => {
+      const o = document.createElement('option');
+      o.value = pitch;
+      o.textContent = n;
+      sel.appendChild(o);
+    });
+    sel.value = `${customTuning[i]}`;
+    sel.addEventListener('change', function() {
+      customTuning[i] = parseInt(this.value);
+      saveCustomTuningToStorage();
+      updateCapoUI();
+      draw();
+    });
+    wrap.appendChild(lbl);
+    wrap.appendChild(sel);
+    container.appendChild(wrap);
+  }
+}
+
+document.getElementById('edit-custom-tuning').addEventListener('click', () => {
+  const panel = document.getElementById('custom-tuning-panel');
+  panel.hidden = !panel.hidden;
+});
+
+document.getElementById('custom-tuning-done').addEventListener('click', () => {
+  document.getElementById('custom-tuning-panel').hidden = true;
+});
+
+['root','type','tuning'].forEach(id => {
+  document.getElementById(id).addEventListener('change', function() {
+    if (id !== 'tuning') clearActivePreset();
+    if (id === 'tuning') {
+      const isCustom = this.value === CUSTOM_TUNING_OPTION;
+      updateCustomTuningUI();
+      document.getElementById('custom-tuning-panel').hidden = !isCustom;
+      updateCapoUI();
+    }
+    this.blur();
+    draw();
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  if (e.key >= '1' && e.key <= '8') {
+    applyPreset(parseInt(e.key) - 1);
+  }
+});
+
+function buildConfig() {
+  return {
+    version: 1,
+    tuning: document.getElementById('tuning').value,
+    customTuning: [...customTuning],
+    capos: [...capos],
+    root: parseInt(document.getElementById('root').value),
+    type: document.getElementById('type').value,
+    minFret,
+    maxFret,
+    showDegrees,
+    showNames,
+    activePreset,
+    presets: presets.map(p => ({ ...p })),
+  };
+}
+
+function applyConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') throw new Error('Invalid configuration file.');
+
+  if (Array.isArray(cfg.customTuning) && cfg.customTuning.length === 6) {
+    customTuning = cfg.customTuning.map(v => Number.isInteger(v) ? ((v % 12) + 12) % 12 : 4);
+    saveCustomTuningToStorage();
+  }
+  if (TUNINGS[cfg.tuning] || cfg.tuning === CUSTOM_TUNING_OPTION) {
+    document.getElementById('tuning').value = cfg.tuning;
+  }
+  updateCustomTuningUI();
+  if (Array.isArray(cfg.capos) && cfg.capos.length === 6) {
+    capos = cfg.capos.map(v => Number.isInteger(v) ? Math.max(0, Math.min(12, v)) : 0);
+  } else {
+    capos = [0, 0, 0, 0, 0, 0];
+  }
+  saveCaposToStorage();
+  updateCapoUI();
+  if (typeof cfg.showDegrees === 'boolean') {
+    showDegrees = cfg.showDegrees;
+    document.getElementById('toggle-degrees').classList.toggle('active', showDegrees);
+  }
+  if (typeof cfg.showNames === 'boolean') {
+    showNames = cfg.showNames;
+    document.getElementById('toggle-names').classList.toggle('active', showNames);
+  }
+  if (Array.isArray(cfg.presets) && cfg.presets.length > 0) {
+    presets = DEFAULT_PRESETS.map((def, i) => cfg.presets[i] ? sanitizePreset(cfg.presets[i], def) : { ...def });
+    savePresetsToStorage();
+  }
+
+  if (Number.isInteger(cfg.activePreset) && cfg.activePreset >= 0 && cfg.activePreset < presets.length) {
+    applyPreset(cfg.activePreset);
+    return;
+  }
+
+  activePreset = null;
+  if (Number.isInteger(cfg.root) && cfg.root >= 0 && cfg.root < 12) {
+    document.getElementById('root').value = cfg.root;
+  }
+  if (PATTERNS[cfg.type]) {
+    document.getElementById('type').value = cfg.type;
+  }
+  minFret = Number.isInteger(cfg.minFret) ? Math.max(0, Math.min(15, cfg.minFret)) : 0;
+  maxFret = Number.isInteger(cfg.maxFret) ? Math.max(minFret, Math.min(15, cfg.maxFret)) : 15;
+
+  updateRegionUI();
+  renderPresets();
+  draw();
+}
+
+const PICKER_ID = 'guitar-neck-config';
+const PICKER_TYPES = [{ description: 'JSON Configuration', accept: { 'application/json': ['.json'] } }];
+const LAST_FILENAME_KEY = 'guitar_neck_last_filename_v1';
+const LAST_CONFIG_SNAPSHOT_KEY = 'guitar_neck_last_config_v1';
+const HANDLE_DB_NAME = 'guitar_neck_db';
+const HANDLE_STORE = 'handles';
+const HANDLE_KEY = 'last_config';
+
+let lastFileHandle = null;
+let lastFilename = (() => {
+  try { return localStorage.getItem(LAST_FILENAME_KEY) || 'guitar-neck-config.json'; } catch { return 'guitar-neck-config.json'; }
+})();
+let lastConfigSnapshot = (() => {
+  try {
+    const raw = localStorage.getItem(LAST_CONFIG_SNAPSHOT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+})();
+
+function openHandleDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+    const req = indexedDB.open(HANDLE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(HANDLE_STORE)) {
+        req.result.createObjectStore(HANDLE_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadSavedHandle() {
+  if (lastFileHandle) return lastFileHandle;
+  try {
+    const db = await openHandleDB();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(HANDLE_STORE, 'readonly');
+      const req = tx.objectStore(HANDLE_STORE).get(HANDLE_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function rememberFile(handle, name) {
+  if (handle) {
+    lastFileHandle = handle;
+    try {
+      const db = await openHandleDB();
+      await new Promise((resolve) => {
+        const tx = db.transaction(HANDLE_STORE, 'readwrite');
+        tx.objectStore(HANDLE_STORE).put(handle, HANDLE_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    } catch {}
+  }
+  if (name) {
+    lastFilename = name;
+    try { localStorage.setItem(LAST_FILENAME_KEY, name); } catch {}
+    updateConfigNameUI(name);
+  }
+}
+
+function saveLastSnapshot(cfg) {
+  lastConfigSnapshot = cfg;
+  try { localStorage.setItem(LAST_CONFIG_SNAPSHOT_KEY, JSON.stringify(cfg)); } catch {}
+  updateReloadButtonUI();
+}
+
+function updateReloadButtonUI() {
+  const btn = document.getElementById('reload-config');
+  if (!btn) return;
+  const hasSaved = Boolean(lastFileHandle || lastConfigSnapshot);
+  btn.disabled = !hasSaved;
+  btn.title = hasSaved ? `Reload ${lastFilename}` : 'No saved configuration yet';
+}
+
+function updateConfigNameUI(name) {
+  const el = document.getElementById('config-name');
+  if (!el) return;
+  el.textContent = name ? name.replace(/\.json$/i, '') : '';
+  el.title = name || '';
+}
+
+async function openPickerWithFallback(pickerFn, options) {
+  const savedHandle = await loadSavedHandle();
+  if (savedHandle) {
+    try {
+      return await pickerFn({ ...options, startIn: savedHandle });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+    }
+  }
+  return await pickerFn(options);
+}
+
+async function saveConfigToFile() {
+  const cfg = buildConfig();
+  const json = JSON.stringify(cfg, null, 2);
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await openPickerWithFallback(
+        opts => window.showSaveFilePicker(opts),
+        { id: PICKER_ID, suggestedName: lastFilename, types: PICKER_TYPES }
+      );
+      const writable = await handle.createWritable();
+      await writable.write(json);
+      await writable.close();
+      await rememberFile(handle, handle.name);
+      saveLastSnapshot(cfg);
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = lastFilename;
+  a.click();
+  URL.revokeObjectURL(url);
+  saveLastSnapshot(cfg);
+}
+
+async function loadConfigFromFile() {
+  if (window.showOpenFilePicker) {
+    try {
+      const [handle] = await openPickerWithFallback(
+        opts => window.showOpenFilePicker(opts),
+        { id: PICKER_ID, types: PICKER_TYPES, multiple: false }
+      );
+      if (!handle) return;
+      const file = await handle.getFile();
+      const parsed = JSON.parse(await file.text());
+      applyConfig(parsed);
+      await rememberFile(handle, file.name);
+      saveLastSnapshot(parsed);
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      if (err instanceof SyntaxError || err?.message?.includes('Invalid configuration')) {
+        alert(`Could not load configuration: ${err.message}`);
+        return;
+      }
+    }
+  }
+  document.getElementById('config-file').click();
+}
+
+async function reloadLastConfig() {
+  const handle = await loadSavedHandle();
+  if (handle) {
+    try {
+      const file = await handle.getFile();
+      const parsed = JSON.parse(await file.text());
+      applyConfig(parsed);
+      await rememberFile(handle, file.name);
+      saveLastSnapshot(parsed);
+      return;
+    } catch {}
+  }
+  if (lastConfigSnapshot) {
+    applyConfig(lastConfigSnapshot);
+    updateConfigNameUI(lastFilename);
+  }
+}
+
+document.getElementById('reload-config').addEventListener('click', reloadLastConfig);
+document.getElementById('save-config').addEventListener('click', saveConfigToFile);
+document.getElementById('load-config').addEventListener('click', loadConfigFromFile);
+
+document.getElementById('config-file').addEventListener('change', async function() {
+  const file = this.files?.[0];
+  this.value = '';
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    applyConfig(parsed);
+    await rememberFile(null, file.name);
+    saveLastSnapshot(parsed);
+  } catch (err) {
+    alert(`Could not load configuration: ${err.message}`);
+  }
+});
+
+populateSelects();
+updateCustomTuningUI();
+updateCapoUI();
+try {
+  const savedName = localStorage.getItem(LAST_FILENAME_KEY);
+  if (savedName && lastConfigSnapshot) updateConfigNameUI(savedName);
+} catch {}
+updateReloadButtonUI();
+applyPreset(0);
+</script>
+</body>
+</html>

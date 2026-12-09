@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "tuning": "Standard (EADGBe)",
+  "customTuning": [
+    2,
+    9,
+    2,
+    7,
+    11,
+    2
+  ],
+  "capos": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "root": 11,
+  "type": "Dominant 7th",
+  "minFret": 4,
+  "maxFret": 9,
+  "showDegrees": true,
+  "showNames": true,
+  "activePreset": null,
+  "presets": [
+    {
+      "root": 9,
+      "type": "Mixolydian mode",
+      "minFret": 4,
+      "maxFret": 9
+    },
+    {
+      "root": 2,
+      "type": "Mixolydian mode",
+      "minFret": 4,
+      "maxFret": 9
+    },
+    {
+      "root": 4,
+      "type": "Mixolydian mode",
+      "minFret": 4,
+      "maxFret": 9
+    },
+    {
+      "root": 9,
+      "type": "Blues scale",
+      "minFret": 4,
+      "maxFret": 9
+    },
+    {
+      "root": 9,
+      "type": "Dominant 7th",
+      "minFret": 0,
+      "maxFret": 15
+    },
+    {
+      "root": 2,
+      "type": "Dominant 7th",
+      "minFret": 0,
+      "maxFret": 15
+    },
+    {
+      "root": 4,
+      "type": "Dominant 7th",
+      "minFret": 0,
+      "maxFret": 15
+    },
+    {
+      "root": 11,
+      "type": "Dominant 7th",
+      "minFret": 0,
+      "maxFret": 15
+    }
+  ]
+}

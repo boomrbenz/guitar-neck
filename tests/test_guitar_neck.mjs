@@ -1,0 +1,423 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const HTML_PATH = path.join(__dirname, '..', 'guitar_neck.html');
+
+function startStaticServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      if (req.url === '/' || req.url === '/guitar_neck.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        fs.createReadStream(HTML_PATH).pipe(res);
+      } else if (req.url === '/favicon.ico') {
+        res.writeHead(204);
+        res.end();
+      } else {
+        res.writeHead(404);
+        res.end('Not found');
+      }
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, url: `http://127.0.0.1:${port}/guitar_neck.html` });
+    });
+  });
+}
+
+async function launchBrowser() {
+  for (const channel of ['chrome', 'msedge']) {
+    try {
+      return await chromium.launch({ channel, headless: true });
+    } catch {}
+  }
+  throw new Error('Could not launch Chrome or Edge via playwright-core.');
+}
+
+async function assertInvariants(page, contextLabel = '') {
+  const report = await page.evaluate(() => {
+    const errors = [];
+    const svg = document.getElementById('neck');
+    if (!svg) return ['Missing #neck SVG'];
+
+    const root = parseInt(document.getElementById('root').value);
+    const type = document.getElementById('type').value;
+    const tuningKey = document.getElementById('tuning').value;
+    const pattern = PATTERNS[type];
+    const { pitches: openNotes } = getCurrentTuning();
+
+    // 1. Check 15 fret numbers & 8 preset buttons
+    const texts = Array.from(svg.querySelectorAll('text'));
+    const fretNums = texts
+      .filter(t => t.getAttribute('font-size') === '10')
+      .map(t => t.textContent);
+    if (fretNums.join(',') !== '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15') {
+      errors.push(`Unexpected fret numbers: ${fretNums.join(',')}`);
+    }
+
+    const presetBtns = document.querySelectorAll('#preset-bar .preset-btn');
+    if (presetBtns.length !== 8) {
+      errors.push(`Expected 8 preset buttons, got ${presetBtns.length}`);
+    }
+
+    // 2. Region UI consistency
+    const regionLabel = document.getElementById('region-label').textContent;
+    const resetDisabled = document.getElementById('reset-region').disabled;
+    const expectedDisabled = (minFret === 0 && maxFret === 15);
+    if (resetDisabled !== expectedDisabled) {
+      errors.push(`reset-region disabled=${resetDisabled}, expected ${expectedDisabled}`);
+    }
+    if (minFret === 0 && maxFret === 15 && regionLabel !== 'All (0–15)') {
+      errors.push(`Bad regionLabel ${regionLabel}`);
+    }
+
+    // 3. Capo button & Custom tuning Edit button consistency
+    const capoBtn = document.getElementById('toggle-capo');
+    const anyCapo = capos.some(c => c > 0);
+    const allSameCapo = capos.every(c => c === capos[0]);
+    const expectedCapoText = !anyCapo ? 'Capo' : (allSameCapo ? `Capo ${capos[0]}` : 'Capo Custom');
+    if (capoBtn.textContent !== expectedCapoText) {
+      errors.push(`Capo button text="${capoBtn.textContent}", expected "${expectedCapoText}"`);
+    }
+    if (capoBtn.classList.contains('active') !== anyCapo) {
+      errors.push(`Capo active mismatch`);
+    }
+
+    const editCustomHidden = document.getElementById('edit-custom-tuning').hidden;
+    if (editCustomHidden !== (tuningKey !== CUSTOM_TUNING_OPTION)) {
+      errors.push(`edit-custom-tuning hidden=${editCustomHidden} for tuning=${tuningKey}`);
+    }
+
+    // 4. Verify every note dot (r=12.5) position, color, and label
+    const scaleNotes = new Set(pattern.map(i => ((root + i) % 12 + 12) % 12));
+    const thirdInt = pattern.find(i => i === 3 || i === 4) ?? null;
+    const thirdPitch = thirdInt !== null ? ((root + thirdInt) % 12 + 12) % 12 : null;
+    const fifthInt = pattern.find(i => i === 7) ?? null;
+    const fifthPitch = fifthInt !== null ? ((root + fifthInt) % 12 + 12) % 12 : null;
+    const sevInt = pattern.find(i => i === 10 || i === 11) ?? null;
+    const sevPitch = sevInt !== null ? ((root + sevInt) % 12 + 12) % 12 : null;
+
+    const leftPad = 48, topPad = 30, fretW = 50, stringH = 30;
+    const dots = Array.from(svg.querySelectorAll('circle[r="12.5"]'));
+    const seenCoords = new Set();
+
+    for (const dot of dots) {
+      const cx = parseFloat(dot.getAttribute('cx'));
+      const cy = parseFloat(dot.getAttribute('cy'));
+      const s = Math.round((cy - topPad) / stringH);
+      if (s < 0 || s > 5 || Math.abs(cy - (topPad + stringH * s)) > 0.1) {
+        errors.push(`Dot at invalid cy=${cy}`);
+        continue;
+      }
+      const strIdx = 5 - s;
+      const cFret = capos[strIdx];
+      let fret;
+      if (Math.abs(cx - (leftPad - 32)) < 0.5) {
+        fret = 0;
+      } else {
+        fret = Math.round((cx - leftPad + fretW / 2) / fretW);
+        if (Math.abs(cx - (leftPad + fretW * fret - fretW / 2)) > 0.5) {
+          errors.push(`Dot at invalid cx=${cx}`);
+          continue;
+        }
+      }
+
+      const key = `${strIdx}:${fret}`;
+      if (seenCoords.has(key)) errors.push(`Duplicate dot at ${key}`);
+      seenCoords.add(key);
+
+      if (fret === 0 && cFret > 0) {
+        errors.push(`Nut open dot drawn despite capo=${cFret} on string ${strIdx}`);
+      }
+      if (fret > 0 && fret < cFret) {
+        errors.push(`Dot drawn behind capo at fret=${fret} < capo=${cFret}`);
+      }
+      const isOpenRole = (cFret === 0 && fret === 0) || (cFret > 0 && fret === cFret);
+      if (!isOpenRole && (fret < minFret || fret > maxFret)) {
+        errors.push(`Fretted dot outside region [${minFret},${maxFret}] at fret=${fret}`);
+      }
+
+      const pitch = ((openNotes[strIdx] + fret) % 12 + 12) % 12;
+      if (!scaleNotes.has(pitch)) {
+        errors.push(`Out-of-scale dot pitch=${pitch} at ${key}`);
+      }
+
+      const fill = dot.getAttribute('fill');
+      const isRoot = pitch === root;
+      const isThird = !isRoot && thirdPitch !== null && pitch === thirdPitch;
+      const isFifth = !isRoot && !isThird && fifthPitch !== null && pitch === fifthPitch;
+      const isSev = !isRoot && !isThird && (!isOpenRole || !isFifth) && sevPitch !== null && pitch === sevPitch;
+
+      let expectedFill;
+      if (isRoot) expectedFill = '#185FA5';
+      else if (isThird) expectedFill = '#B22222';
+      else if (isSev) expectedFill = '#B45309';
+      else if (isOpenRole && !isFifth) expectedFill = '#444441';
+      else expectedFill = '#0F6E56';
+
+      if (fill !== expectedFill) {
+        errors.push(`Dot at ${key} fill=${fill}, expected=${expectedFill}`);
+      }
+    }
+
+    // 5. Verify all open/capo-open strings in scale ARE rendered
+    for (let strIdx = 0; strIdx < 6; strIdx++) {
+      const cFret = capos[strIdx];
+      const pitch = ((openNotes[strIdx] + cFret) % 12 + 12) % 12;
+      if (scaleNotes.has(pitch) && !seenCoords.has(`${strIdx}:${cFret}`)) {
+        errors.push(`Missing open/capo-open dot at string=${strIdx}, fret=${cFret}`);
+      }
+    }
+
+    // 6. Verify capo bars count matches contiguous capoed string groups
+    const capoBars = svg.querySelectorAll('rect[width="5"]');
+    let expectedBars = 0;
+    for (let s = 0; s < 6; ) {
+      const cFret = capos[5 - s];
+      if (cFret <= 0) { s++; continue; }
+      expectedBars++;
+      while (s < 6 && capos[5 - s] === cFret) s++;
+    }
+    if (capoBars.length !== expectedBars) {
+      errors.push(`Capo bars=${capoBars.length}, expected=${expectedBars}`);
+    }
+
+    // 7. Verify dot label visibility matches toggles
+    const dotLabels = texts.filter(t => t.getAttribute('dominant-baseline') === 'central');
+    if (!showNames && !showDegrees && dotLabels.length !== 0) {
+      errors.push(`Expected 0 dot labels when both toggles off, got ${dotLabels.length}`);
+    }
+    if ((showNames || showDegrees) && dotLabels.length !== dots.length) {
+      errors.push(`Dot labels (${dotLabels.length}) !== dots (${dots.length})`);
+    }
+
+    return errors;
+  });
+
+  assert.deepEqual(report, [], `Invariant failure (${contextLabel}): ${report.join('; ')}`);
+}
+
+function makePrng(seed = 42) {
+  let s = seed >>> 0;
+  return () => {
+    s = (1664525 * s + 1013904223) >>> 0;
+    return s / 0x100000000;
+  };
+}
+
+async function runTests() {
+  const { server, url } = await startStaticServer();
+  const browser = await launchBrowser();
+  const runtimeErrors = [];
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.on('pageerror', err => runtimeErrors.push(`pageerror: ${err.message}`));
+    page.on('console', msg => {
+      if (msg.type() === 'error') runtimeErrors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto(url);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+
+    // Suite 1: Defaults & Title
+    assert.equal(await page.title(), 'Guitar Neck Visualization');
+    assert.equal(await page.locator('h1').textContent(), 'Guitar Neck Visualization');
+    await assertInvariants(page, 'initial default');
+
+    // Toggle Degrees / Note names (4 combinations)
+    for (const [deg, nam] of [[true, false], [false, true], [false, false], [true, true]]) {
+      const degActive = await page.locator('#toggle-degrees').evaluate(e => e.classList.contains('active'));
+      if (degActive !== deg) await page.click('#toggle-degrees');
+      const namActive = await page.locator('#toggle-names').evaluate(e => e.classList.contains('active'));
+      if (namActive !== nam) await page.click('#toggle-names');
+      await assertInvariants(page, `toggles deg=${deg} nam=${nam}`);
+    }
+
+    // Suite 2: Combinatorial Matrix
+    const testTunings = ['Standard (EADGBe)', 'Drop D (DADGBe)', 'DADGAD', 'Custom…'];
+    const testCapos = [
+      [0, 0, 0, 0, 0, 0],
+      [2, 2, 2, 2, 2, 2],
+      [0, 2, 2, 2, 0, 0],
+      [3, 0, 2, 0, 3, 0],
+    ];
+    const testRegions = [[0, 15], [5, 8], [15, 15], [0, 0]];
+    const testPatterns = [
+      'Pentatonic minor', 'Major scale', 'Lydian mode',
+      'Power chord', 'Sus4 chord', 'Dominant 7th', 'Diminished 7th', 'Major 9th'
+    ];
+
+    for (const tuning of testTunings) {
+      await page.selectOption('#tuning', tuning);
+      if (tuning === 'Custom…') {
+        await page.evaluate(() => {
+          customTuning = [2, 9, 2, 6, 9, 2]; // Open D
+          updateCustomTuningUI();
+          updateCapoUI();
+          draw();
+        });
+      }
+      for (const capoArr of testCapos) {
+        await page.evaluate((arr) => {
+          capos = [...arr];
+          updateCapoUI();
+          draw();
+        }, capoArr);
+        for (const [minF, maxF] of testRegions) {
+          await page.evaluate(([a, b]) => {
+            minFret = a; maxFret = b;
+            updateRegionUI();
+            draw();
+          }, [minF, maxF]);
+          for (const pat of testPatterns) {
+            await page.selectOption('#type', pat);
+            await assertInvariants(page, `${tuning} | capo=${capoArr} | ${minF}-${maxF} | ${pat}`);
+          }
+        }
+      }
+    }
+
+    // Suite 3: Presets 1-8, Shift+click overwrite, & localStorage persistence
+    await page.selectOption('#tuning', 'Standard (EADGBe)');
+    await page.evaluate(() => {
+      capos = [0, 2, 2, 2, 0, 0];
+      saveCaposToStorage();
+      updateCapoUI();
+      minFret = 4; maxFret = 9;
+      updateRegionUI();
+      draw();
+    });
+    await page.selectOption('#root', '2'); // D
+    await page.selectOption('#type', 'Lydian mode');
+    await page.locator('#preset-bar .preset-btn').nth(5).click({ modifiers: ['Shift'] }); // Slot 6
+    await assertInvariants(page, 'after shift+click slot 6');
+
+    await page.keyboard.press('1');
+    await assertInvariants(page, 'keyboard 1');
+    await page.keyboard.press('8');
+    await assertInvariants(page, 'keyboard 8');
+    await page.keyboard.press('6');
+    await assertInvariants(page, 'keyboard 6');
+
+    await page.reload();
+    await page.keyboard.press('6');
+    assert.equal(await page.locator('#root').inputValue(), '2');
+    assert.equal(await page.locator('#type').inputValue(), 'Lydian mode');
+    assert.equal(await page.locator('#region-label').textContent(), 'Frets 4–9');
+    assert.equal(await page.locator('#toggle-capo').textContent(), 'Capo Custom');
+    await assertInvariants(page, 'after reload persistence');
+
+    // Suite 4: Legacy 4-slot config load + Reload last
+    const legacyConfig = {
+      version: 1,
+      tuning: 'Drop D (DADGBe)',
+      root: 7,
+      type: 'Mixolydian mode',
+      minFret: 3,
+      maxFret: 10,
+      showDegrees: true,
+      showNames: true,
+      activePreset: 1,
+      presets: [
+        { root: 7, type: 'Major scale', minFret: 0, maxFret: 15 },
+        { root: 7, type: 'Mixolydian mode', minFret: 3, maxFret: 10 },
+        { root: 0, type: 'Major 7th', minFret: 0, maxFret: 12 },
+        { root: 2, type: 'Minor 7th', minFret: 5, maxFret: 9 },
+      ],
+    };
+    const tmpCfgPath = path.join(__dirname, '.tmp_legacy_test_config.json');
+    fs.writeFileSync(tmpCfgPath, JSON.stringify(legacyConfig, null, 2));
+    try {
+      await page.setInputFiles('#config-file', tmpCfgPath);
+      await page.waitForFunction(() => document.getElementById('config-name').textContent === '.tmp_legacy_test_config');
+      assert.equal(await page.locator('#tuning').inputValue(), 'Drop D (DADGBe)');
+      assert.equal(await page.locator('#toggle-capo').textContent(), 'Capo');
+      assert.equal(await page.locator('#reload-config').evaluate(b => b.disabled), false);
+      await assertInvariants(page, 'after legacy 4-slot config load');
+
+      // Mutate state and click Reload last
+      await page.selectOption('#root', '0');
+      await page.selectOption('#type', 'Whole tone scale');
+      await page.click('#reload-config');
+      await page.waitForFunction(() => document.getElementById('root').value === '7');
+      assert.equal(await page.locator('#root').inputValue(), '7');
+      assert.equal(await page.locator('#type').inputValue(), 'Mixolydian mode');
+      await assertInvariants(page, 'after reload-config');
+    } finally {
+      if (fs.existsSync(tmpCfgPath)) fs.unlinkSync(tmpCfgPath);
+    }
+
+    // Suite 5: Seeded Random-Walk Fuzzing (150 transitions)
+    const rand = makePrng(20261206);
+    const allPatternKeys = Object.keys(PATTERNS_FOR_FUZZ());
+    const allTuningKeys = ['Standard (EADGBe)', 'Drop D (DADGBe)', 'DADGAD', 'Custom…'];
+
+    for (let step = 0; step < 150; step++) {
+      const action = Math.floor(rand() * 10);
+      if (action === 0) {
+        await page.selectOption('#root', `${Math.floor(rand() * 12)}`);
+      } else if (action === 1) {
+        const pat = allPatternKeys[Math.floor(rand() * allPatternKeys.length)];
+        await page.selectOption('#type', pat);
+      } else if (action === 2) {
+        const tun = allTuningKeys[Math.floor(rand() * allTuningKeys.length)];
+        await page.selectOption('#tuning', tun);
+      } else if (action === 3) {
+        const a = Math.floor(rand() * 16);
+        const b = Math.floor(rand() * 16);
+        await page.evaluate(([lo, hi]) => {
+          minFret = lo; maxFret = hi;
+          clearActivePreset();
+          updateRegionUI();
+          draw();
+        }, [Math.min(a, b), Math.max(a, b)]);
+      } else if (action === 4) {
+        await page.click('#reset-region', { force: true });
+      } else if (action === 5) {
+        await page.keyboard.press(`${1 + Math.floor(rand() * 8)}`);
+      } else if (action === 6) {
+        const slot = Math.floor(rand() * 8);
+        await page.locator('#preset-bar .preset-btn').nth(slot).click({ modifiers: ['Shift'] });
+      } else if (action === 7) {
+        await page.click('#toggle-degrees');
+      } else if (action === 8) {
+        await page.click('#toggle-names');
+      } else {
+        const randCapos = Array.from({ length: 6 }, () => (rand() < 0.5 ? 0 : Math.floor(rand() * 8)));
+        await page.evaluate((arr) => {
+          capos = arr;
+          saveCaposToStorage();
+          updateCapoUI();
+          draw();
+        }, randCapos);
+      }
+      await assertInvariants(page, `fuzz step ${step}`);
+    }
+
+    assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, presets 1-8, legacy 4-slot config + reload, and 150-step random-walk fuzzing.');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+function PATTERNS_FOR_FUZZ() {
+  return {
+    'Major scale': 1, 'Natural minor scale': 1, 'Pentatonic minor': 1,
+    'Blues scale': 1, 'Lydian mode': 1, 'Power chord': 1,
+    'Sus4 chord': 1, 'Dominant 7th': 1, 'Diminished 7th': 1, 'Major 9th': 1
+  };
+}
+
+runTests().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,0 +1,15 @@
+# Dependencies (recreate with `npm install` in tests/)
+node_modules/
+
+# Editor backup / undo files
+*~
+*.swp
+.*.un~
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Personal notes (not part of the project)
+claude.txt
