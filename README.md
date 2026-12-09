@@ -2,7 +2,10 @@
 
 A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) for visualizing scales, modes, and chords across a 15-fret guitar neck.
 
-![A minor pentatonic across the full neck in standard tuning](screenshot.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
+  <img alt="A minor pentatonic across the full neck in standard tuning" src="screenshot.png">
+</picture>
 
 ## Getting Started
 
@@ -17,7 +20,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [guitar_neck.html](guitar_neck.html) | The entire app: HTML, CSS, and JavaScript in one file |
 | [Adom-blues.json](Adom-blues.json) | Example config: A dominant blues practice set |
 | [C-diatonic.json](C-diatonic.json) | Example config: the diatonic chords of C major |
-| [screenshot.png](screenshot.png) | Screenshot used in this README |
+| [screenshot.png](screenshot.png), [screenshot-dark.png](screenshot-dark.png) | Light and dark screenshots used in this README (GitHub shows the one matching your theme) |
 | [tests/](tests/) | Automated Playwright test suite (optional; see [tests/README.md](tests/README.md)) |
 
 ---

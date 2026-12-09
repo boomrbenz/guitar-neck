@@ -26,6 +26,8 @@
     --open-fill: #444441;
     --open-stroke: #888780;
     --open-text: #D3D1C7;
+    --inlay-fill: #a39d8f;
+    --inlay-stroke: #7d776b;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -47,6 +49,8 @@
       --open-fill: #5f5e5a;
       --open-stroke: #888780;
       --open-text: #D3D1C7;
+      --inlay-fill: #d6d3c9;
+      --inlay-stroke: #9a978d;
     }
   }
 
@@ -754,7 +758,7 @@ function draw() {
     const x = leftPad + fretW * f - fretW/2;
     const midY = topPad + stringH * 2.5;
     const markerY = topPad + stringH * (STRINGS - 1) + 34;
-    const style = 'fill:#ffffff;stroke:rgba(0,0,0,0.15);stroke-width:0.8';
+    const style = 'fill:var(--inlay-fill);stroke:var(--inlay-stroke);stroke-width:0.8';
     if (f === 12) {
       svg.appendChild(el('circle', {cx:x, cy:midY-9, r:4, style}));
       svg.appendChild(el('circle', {cx:x, cy:midY+9, r:4, style}));
