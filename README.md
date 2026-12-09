@@ -1,11 +1,30 @@
 # Guitar Neck Visualization
 
-A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) for visualizing scales, modes, and chords across a 15-fret guitar neck.
+A practice tool for improvising over chord changes. It shows scales, modes, and chords on a guitar neck, **limited to just the fret window you're playing in**, and lets you switch between chords with a single keypress.
+
+A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="A minor pentatonic across the full neck in standard tuning" src="screenshot.png">
+  <img alt="A minor pentatonic shown only in the frets 5–8 window, with the rest of the neck dimmed" src="screenshot.png">
 </picture>
+
+## Why a Fret Window?
+
+A full neck covered with every note of a scale is sensory overload: dozens of dots, and no clear idea where to put your fingers. When you improvise, you play in one area of the neck at a time.
+
+This app lets you narrow the view to a small **fret window** (for example, frets 5–8 above). Everything outside it is dimmed and hidden, so you see only the notes under your hand. The color coding shows which of those notes are the root, third, fifth, and seventh, the chord tones that sound strongest on each chord.
+
+## A Practice Tool, Not a Real-Time Assistant
+
+This app doesn't listen to you or to a backing track, and it doesn't follow the music by itself. It's a study aid. The goal is for you to **memorize** where the chord tones are, so that eventually you don't need it at all:
+
+1. **Set up:** create one preset per chord in the progression (or per scale you want over each chord), all in the same fret window. Save them as a config so you can reload them later, or start from one of the [example configs](#example-configs).
+2. **Study:** step through the presets with `1`–`8` and learn the shapes. Notice where each chord's root, third, fifth, and seventh sit in the window, and how little they move from one chord to the next.
+3. **Play with it as a reference (optional):** while playing along with a backing track or a looper, glance at the neck and press `1`–`8` as the chords change to check the target notes for the new chord.
+4. **Memorize:** play the changes without looking. When you can follow the chords from memory, move on to a new fret window, key, or progression.
+
+Knowing the target notes for each chord, in the position you're already playing in, is what makes it easier to follow the changes while improvising.
 
 ## Getting Started
 
@@ -55,6 +74,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 
 ### 2. Display Toggles
 * **Degrees / Note names:** Toggle scale/chord degrees (e.g., `1`, `♭3`, `5`, `♭7`) and note names independently to show combined labels (`1A`), notes only (`A`), degrees only (`1`), or dots only.
+* **Theme (Auto / Light / Dark):** The switch in the bottom row sets the color theme. **Auto** (the default) follows your system or browser dark-mode setting; **Light** and **Dark** override it. Your choice is remembered in `localStorage` and is not part of saved config files.
 
 ### 3. Color Legend
 * **Blue:** Root note (`1`)
@@ -75,7 +95,8 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 * **Overwrite a slot:** Dial in your `Root`, `Type`, and fret region, then **Shift+click** or **right-click** any slot to save it there. Presets persist in `localStorage`.
 
 ### 6. Fret Region Slider
-* Drag the left and right handles above the fretboard to focus on a specific fret box (`0–15`).
+* Drag the left and right handles above the fretboard to focus on a specific fret box (`0–15`). This is the main way to use the app; see [Why a Fret Window?](#why-a-fret-window)
+* Each preset slot remembers its own fret window, so switching chords can keep you in the same position or move you to a new one.
 * Open strings (and capoed open strings) remain visible and labeled even when the fret region is narrowed.
 * Click **Full neck** to reset back to `0–15`.
 
@@ -105,7 +126,7 @@ A practice set for a blues in A, with all slots set to the fret `4–9` box or t
 | 8 | B7 (full neck) | V of V (turnaround) |
 
 ### `C-diatonic.json`: diatonic chords of C major
-The seven triads built on each degree of C major, plus the scale itself, all in the fret `4–9` box:
+Teaches how to play all seven diatonic triads of C major **with minimal hand movement up and down the neck**: every chord is in the same fret `4–9` window, so your hand stays in one position while you go from I to vii°. Slot 8 shows the parent C major scale in the same window, so you can see how each triad comes from it.
 
 | Slot | Preset | Roman numeral |
 |------|--------|---------------|
