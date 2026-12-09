@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 boomrbenz
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -14,6 +16,9 @@ function startStaticServer() {
       if (req.url === '/' || req.url === '/guitar_neck.html') {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         fs.createReadStream(HTML_PATH).pipe(res);
+      } else if (req.url === '/manual.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        fs.createReadStream(path.join(__dirname, '..', 'manual.html')).pipe(res);
       } else if (req.url === '/favicon.ico') {
         res.writeHead(204);
         res.end();
@@ -157,11 +162,11 @@ async function assertInvariants(page, contextLabel = '') {
       const isSev = !isRoot && !isThird && (!isOpenRole || !isFifth) && sevPitch !== null && pitch === sevPitch;
 
       let expectedFill;
-      if (isRoot) expectedFill = '#185FA5';
-      else if (isThird) expectedFill = '#B22222';
-      else if (isSev) expectedFill = '#B45309';
+      if (isRoot) expectedFill = '#005AB5';
+      else if (isThird) expectedFill = '#DC3220';
+      else if (isSev) expectedFill = '#F0C808';
       else if (isOpenRole && !isFifth) expectedFill = '#444441';
-      else expectedFill = '#0F6E56';
+      else expectedFill = '#1AA7A1';
 
       if (fill !== expectedFill) {
         errors.push(`Dot at ${key} fill=${fill}, expected=${expectedFill}`);
@@ -252,6 +257,13 @@ async function runTests() {
     assert.equal(await page.title(), 'Guitar Neck Visualization');
     assert.equal(await page.locator('h1').textContent(), 'Guitar Neck Visualization');
     await assertInvariants(page, 'initial default');
+
+    // Help button opens manual.html in a new tab
+    const [helpPage] = await Promise.all([context.waitForEvent('page'), page.click('#help-link')]);
+    await helpPage.waitForLoadState();
+    assert.match(helpPage.url(), /\/manual\.html$/);
+    assert.equal(await helpPage.title(), 'Guitar Neck Visualization — Manual');
+    await helpPage.close();
 
     // Toggle Degrees / Note names (4 combinations)
     for (const [deg, nam] of [[true, false], [false, true], [false, false], [true, true]]) {

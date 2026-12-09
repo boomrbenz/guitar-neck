@@ -2,7 +2,9 @@
 
 A practice tool for improvising over chord changes. It shows scales, modes, and chords on a guitar neck, **limited to just the fret window you're playing in**, and lets you switch between chords with a single keypress.
 
-A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install.
+A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's **Help** button.
+
+**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `Keith-open-G.json`, `Cowboy-chords.json`). They open the app by double-clicking it; no install or internet connection is needed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
@@ -37,9 +39,14 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | File | Purpose |
 |------|---------|
 | [guitar_neck.html](guitar_neck.html) | The entire app: HTML, CSS, and JavaScript in one file |
+| [manual.html](manual.html) | The player's manual, opened by the app's **Help** button. A single file with the screenshots embedded; open it in a browser (GitHub shows its source code instead) |
 | [Adom-blues.json](Adom-blues.json) | Example config: A dominant blues practice set |
 | [C-diatonic.json](C-diatonic.json) | Example config: the diatonic chords of C major |
+| [Keith-open-G.json](Keith-open-G.json) | Example config: Keith Richards-style 5-string open G |
+| [Cowboy-chords.json](Cowboy-chords.json) | Example config: the eight open "cowboy" chords |
 | [screenshot.png](screenshot.png), [screenshot-dark.png](screenshot-dark.png) | Light and dark screenshots used in this README (GitHub shows the one matching your theme) |
+| [LICENSE](LICENSE) | The GNU General Public License, version 3 |
+| [tools/embed-screenshots.mjs](tools/embed-screenshots.mjs) | Copies the two screenshots into `manual.html`. Run `node tools/embed-screenshots.mjs` after updating them |
 | [tests/](tests/) | Automated Playwright test suite (optional; see [tests/README.md](tests/README.md)) |
 
 ---
@@ -74,14 +81,16 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 
 ### 2. Display Toggles
 * **Degrees / Note names:** Toggle scale/chord degrees (e.g., `1`, `♭3`, `5`, `♭7`) and note names independently to show combined labels (`1A`), notes only (`A`), degrees only (`1`), or dots only.
-* **Theme (Auto / Light / Dark):** The switch in the bottom row sets the color theme. **Auto** (the default) follows your system or browser dark-mode setting; **Light** and **Dark** override it. Your choice is remembered in `localStorage` and is not part of saved config files.
+* **Help:** Opens `manual.html` in a new tab. It must be in the same folder as the app.
+* **Theme (Auto / Light / Dark):** The switch in the bottom row sets the color theme (the manual uses the same choice). **Auto** (the default) follows your system or browser dark-mode setting; **Light** and **Dark** override it. Your choice is remembered in `localStorage` and is not part of saved config files.
 
 ### 3. Color Legend
 * **Blue:** Root note (`1`)
 * **Red:** Third degree (`3` / `♭3`)
-* **Amber / Gold:** Seventh degree (`7` / `♭7`)
-* **Green:** Fifth degree (`5`, including on open/capoed strings) and other fretted scale/chord tones
+* **Yellow:** Seventh degree (`7` / `♭7`)
+* **Teal:** Fifth degree (`5`, including on open/capoed strings) and other fretted scale/chord tones
 * **Grey:** Other open-string tones (e.g., `2`, `4`, `6`)
+* The colors were chosen to stay distinguishable for the common types of color blindness. With **Degrees** on, every dot is also labeled with its role (`1`, `♭3`, `5`, `♭7`), so color is never the only clue.
 
 ### 4. Capo (Full & Per-String)
 * Click **Capo** to open the capo drawer (hidden when not in use):
@@ -116,7 +125,23 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 
 ## Example Configs
 
-Load either file with **Load config**, then use keys `1`–`8` to step through its presets.
+Load any of these files with **Load config**, then use keys `1`–`8` to step through its presets.
+
+### `Cowboy-chords.json`: the eight open "cowboy" chords
+The first chords most guitarists learn, all in open position (window `0–3`, standard tuning). Each preset shows every note of the chord in that window: the familiar open shape is there, along with extra notes you can add or leave out, such as the G on fret 3 of the low E string for a fuller C.
+
+Slots 1–4 are I, IV, V and vi in G, the progression behind countless songs. The rest fill out the other common open-chord keys: A minor (Am, Dm, E), D (D, G, A) and A (A, D, E).
+
+| Slot | Preset | Use |
+|------|--------|-----|
+| 1 | G | I in G (loads as the active preset) |
+| 2 | C | IV in G |
+| 3 | D | V in G |
+| 4 | Em | vi in G |
+| 5 | Am | i in A minor |
+| 6 | Dm | iv in A minor |
+| 7 | E | V in A minor and A |
+| 8 | A | I in A, V in D |
 
 ### `Adom-blues.json`: A dominant blues
 A practice set for a blues in A, with all slots set to the fret `4–9` box or the full neck:
@@ -145,6 +170,22 @@ Teaches how to play all seven diatonic triads of C major **with minimal hand mov
 | 6 | A Minor triad | vi |
 | 7 | B Diminished triad | vii° |
 | 8 | C Major scale | (the parent scale; loads as the active preset) |
+
+### `Keith-open-G.json`: Keith Richards-style 5-string open G
+**Open G** tuning with the low string muted (G D G B D, low to high), the five-string setup Keith Richards uses on many Rolling Stones songs. Strumming the open strings gives a G chord, and a barre at fret 5 gives C. Keith's signature move is to add the IV chord on top of either one: the shape on frets 1–2 near the nut turns open G into C, and the same shape on frets 6–7 turns the fret-5 C into F.
+
+The presets cover two positions, for songs in G (such as *Honky Tonk Women*) and songs in C (such as *Brown Sugar*):
+
+| Slot | Preset | Window | Use |
+|------|--------|--------|-----|
+| 1 | G Major triad | 0–4 | I in G: the open strings (loads as the active preset) |
+| 2 | C Major triad | 0–4 | IV in G: the Keith shape on frets 1–2 over open G |
+| 3 | D Major triad | 0–4 | V in G |
+| 4 | G Mixolydian | 0–4 | Fills in G, with the ♭7 (F) for the ♭VII chord the Stones often use |
+| 5 | C Major triad | 5–9 | I in C: the fret-5 barre |
+| 6 | F Major triad | 5–9 | IV in C: the Keith shape on frets 6–7 over the barre |
+| 7 | G Major triad | 5–9 | V in C |
+| 8 | C Blues scale | 5–9 | Riffs and fills in C |
 
 ---
 
@@ -183,3 +224,13 @@ npm test
 ```
 
 The app itself does not depend on anything in `tests/`.
+
+---
+
+## License
+
+Copyright © 2026 boomrbenz.
+
+Guitar Neck Visualization, its manual and the example configs are free software: you can redistribute and/or modify them under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+In short: anyone may use, copy, change and share it, even commercially, but anyone who distributes it or a modified version must include the license and make the full source available under the same terms. It is provided as is, **without any warranty**; see [LICENSE](LICENSE) for the full terms.

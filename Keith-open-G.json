@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tuning": "Open G (DGDGBd)",
+  "customTuning": [4, 9, 2, 7, 11, 4],
+  "capos": [0, 0, 0, 0, 0, 0],
+  "mutedStrings": [true, false, false, false, false, false],
+  "root": 7,
+  "type": "Major triad",
+  "minFret": 0,
+  "maxFret": 4,
+  "showDegrees": true,
+  "showNames": true,
+  "activePreset": 0,
+  "presets": [
+    { "root": 7, "type": "Major triad",     "minFret": 0, "maxFret": 4 },
+    { "root": 0, "type": "Major triad",     "minFret": 0, "maxFret": 4 },
+    { "root": 2, "type": "Major triad",     "minFret": 0, "maxFret": 4 },
+    { "root": 7, "type": "Mixolydian mode", "minFret": 0, "maxFret": 4 },
+    { "root": 0, "type": "Major triad",     "minFret": 5, "maxFret": 9 },
+    { "root": 5, "type": "Major triad",     "minFret": 5, "maxFret": 9 },
+    { "root": 7, "type": "Major triad",     "minFret": 5, "maxFret": 9 },
+    { "root": 0, "type": "Blues scale",     "minFret": 5, "maxFret": 9 }
+  ]
+}

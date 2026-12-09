@@ -25,7 +25,7 @@ npm test
 
 ## What `test_guitar_neck.mjs` Covers
 
-1. **Defaults & Label Toggles:** Verifies the page title (`Guitar Neck Visualization`), 15 frets, and all 4 combinations of `Degrees` and `Note names`.
+1. **Defaults, Help & Label Toggles:** Verifies the page title (`Guitar Neck Visualization`), that **Help** opens `manual.html` in a new tab, 15 frets, and all 4 combinations of `Degrees` and `Note names`.
 2. **512-Case Combinatorial Matrix:** Tests 4 tunings (including `Custom…`) × 4 capo setups (off, full, partial, mixed) × 4 fret regions (`0–15`, `5–8`, `15–15`, `0–0`) × 8 scales/chords.
 3. **Presets (`1–8`) & Persistence:** Tests keyboard shortcuts `1–8`, `Shift+click` slot overwriting, and `localStorage` persistence across page reloads.
 4. **Muted Strings:** Tests the Strings drawer (per-string toggles, **Bass (low 4)**, **5-string**, **All on**), clicking string labels on the neck, muted strings combined with capos, `localStorage` persistence, and inclusion in saved configs.

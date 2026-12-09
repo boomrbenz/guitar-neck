@@ -1,4 +1,22 @@
 <!DOCTYPE html>
+<!--
+  Guitar Neck Visualization
+  Copyright (C) 2026 boomrbenz
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program (the LICENSE file).  If not, see
+  <https://www.gnu.org/licenses/>.
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -24,12 +42,12 @@
     --text2: #5f5e5a;
     --text3: #8a8980;
     --radius: 8px;
-    --root-fill: #185FA5;
-    --root-stroke: #0C447C;
+    --root-fill: #005AB5;
+    --root-stroke: #003F7F;
     --root-text: #E6F1FB;
-    --tone-fill: #0F6E56;
-    --tone-stroke: #085041;
-    --tone-text: #E1F5EE;
+    --tone-fill: #1AA7A1;
+    --tone-stroke: #0F6E6A;
+    --tone-text: #042F2D;
     --open-fill: #444441;
     --open-stroke: #888780;
     --open-text: #D3D1C7;
@@ -51,12 +69,12 @@
       --text: #e8e7e2;
       --text2: #a0a09a;
       --text3: #6a6a64;
-      --root-fill: #185FA5;
+      --root-fill: #005AB5;
       --root-stroke: #378ADD;
       --root-text: #E6F1FB;
-      --tone-fill: #0F6E56;
-      --tone-stroke: #1D9E75;
-      --tone-text: #E1F5EE;
+      --tone-fill: #1AA7A1;
+      --tone-stroke: #3CC4BE;
+      --tone-text: #042F2D;
       --open-fill: #5f5e5a;
       --open-stroke: #888780;
       --open-text: #D3D1C7;
@@ -74,12 +92,12 @@
     --text: #e8e7e2;
     --text2: #a0a09a;
     --text3: #6a6a64;
-    --root-fill: #185FA5;
+    --root-fill: #005AB5;
     --root-stroke: #378ADD;
     --root-text: #E6F1FB;
-    --tone-fill: #0F6E56;
-    --tone-stroke: #1D9E75;
-    --tone-text: #E1F5EE;
+    --tone-fill: #1AA7A1;
+    --tone-stroke: #3CC4BE;
+    --tone-text: #042F2D;
     --open-fill: #5f5e5a;
     --open-stroke: #888780;
     --open-text: #D3D1C7;
@@ -399,6 +417,15 @@
   .theme-switch button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
   .theme-switch button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 
+  .license-note {
+    max-width: 920px;
+    margin: 1rem auto 0;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+  }
+  .license-note a { color: inherit; }
+
   .config-name {
     font-size: 12px;
     color: var(--text);
@@ -532,21 +559,22 @@
 
   <div class="legend">
     <div class="legend-item">
-      <div class="legend-dot" style="background:#185FA5;"></div>Root note
+      <div class="legend-dot" style="background:#005AB5;"></div>Root note
     </div>
     <div class="legend-item">
-      <div class="legend-dot" style="background:#B22222;"></div>Third degree
+      <div class="legend-dot" style="background:#DC3220;"></div>Third degree
     </div>
     <div class="legend-item">
-      <div class="legend-dot" style="background:#B45309;"></div>Seventh degree
+      <div class="legend-dot" style="background:#F0C808;"></div>Seventh degree
     </div>
     <div class="legend-item">
-      <div class="legend-dot" style="background:#0F6E56;"></div>Scale / chord tone
+      <div class="legend-dot" style="background:#1AA7A1;"></div>Scale / chord tone
     </div>
     <div class="legend-item">
       <div class="legend-dot" style="background:#444441;border:1px solid #888780;"></div>Open string tone
     </div>
     <div class="config-actions">
+      <button id="help-link" title="Open the manual (manual.html, in the same folder as this app)">Help</button>
       <div id="theme-switch" class="theme-switch" role="group" aria-label="Theme" title="Color theme">
         <button data-theme-choice="auto">Auto</button>
         <button data-theme-choice="light">Light</button>
@@ -560,6 +588,12 @@
     </div>
   </div>
 </div>
+
+<footer class="license-note">
+  © 2026 boomrbenz · Free software under the
+  <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3</a>
+  or later (see the LICENSE file) · Provided as is, with no warranty
+</footer>
 
 <script>
 const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -762,20 +796,20 @@ function draw() {
   function dotColors(pitch, isRoot) {
     const isThird = !isRoot && thirdPitch !== null && pitch === thirdPitch;
     const isSeventh = !isRoot && !isThird && seventhPitch !== null && pitch === seventhPitch;
-    if (isRoot)    return { fill:'#185FA5', stroke:'#0C447C', text:'#E6F1FB' };
-    if (isThird)   return { fill:'#B22222', stroke:'#7a1010', text:'#FFE8E8' };
-    if (isSeventh) return { fill:'#B45309', stroke:'#78350F', text:'#FEF3C7' };
-    return         { fill:'#0F6E56', stroke:'#085041', text:'#E1F5EE' };
+    if (isRoot)    return { fill:'#005AB5', stroke:'#003F7F', text:'#E6F1FB' };
+    if (isThird)   return { fill:'#DC3220', stroke:'#9A1F14', text:'#FFF0EE' };
+    if (isSeventh) return { fill:'#F0C808', stroke:'#A88A00', text:'#3A2F00' };
+    return         { fill:'#1AA7A1', stroke:'#0F6E6A', text:'#042F2D' };
   }
 
   function openDotColors(pitch, isRoot) {
     const isThird = !isRoot && thirdPitch !== null && pitch === thirdPitch;
     const isFifth = !isRoot && !isThird && fifthPitch !== null && pitch === fifthPitch;
     const isSeventh = !isRoot && !isThird && !isFifth && seventhPitch !== null && pitch === seventhPitch;
-    if (isRoot)    return { fill:'#185FA5', stroke:'#0C447C', text:'#E6F1FB' };
-    if (isThird)   return { fill:'#B22222', stroke:'#7a1010', text:'#FFE8E8' };
-    if (isSeventh) return { fill:'#B45309', stroke:'#78350F', text:'#FEF3C7' };
-    if (isFifth)   return { fill:'#0F6E56', stroke:'#085041', text:'#E1F5EE' };
+    if (isRoot)    return { fill:'#005AB5', stroke:'#003F7F', text:'#E6F1FB' };
+    if (isThird)   return { fill:'#DC3220', stroke:'#9A1F14', text:'#FFF0EE' };
+    if (isSeventh) return { fill:'#F0C808', stroke:'#A88A00', text:'#3A2F00' };
+    if (isFifth)   return { fill:'#1AA7A1', stroke:'#0F6E6A', text:'#042F2D' };
     return         { fill:'#444441', stroke:'#888780', text:'#D3D1C7' };
   }
 
@@ -1670,6 +1704,10 @@ async function reloadLastConfig() {
   }
 }
 
+document.getElementById('help-link').addEventListener('click', function() {
+  window.open('manual.html', '_blank', 'noopener');
+  this.blur();
+});
 document.getElementById('reload-config').addEventListener('click', reloadLastConfig);
 document.getElementById('save-config').addEventListener('click', saveConfigToFile);
 document.getElementById('load-config').addEventListener('click', loadConfigFromFile);
