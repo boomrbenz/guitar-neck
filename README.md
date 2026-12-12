@@ -2,6 +2,8 @@
 
 A practice tool for improvising over chord changes. It shows scales, modes, and chords on a guitar neck, **limited to just the fret window you're playing in**, and lets you switch between chords with a single keypress.
 
+**Use it online:** [boomrbenz.github.io/guitar-neck/](https://boomrbenz.github.io/guitar-neck/), on a computer or phone, with nothing to download.
+
 A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's **Help** button.
 
 **To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `Keith-open-G.json`, `Cowboy-chords.json`). They open the app by double-clicking it; no install or internet connection is needed.
@@ -47,6 +49,8 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [Keith-open-G.json](Keith-open-G.json) | Example config: Keith Richards-style 5-string open G |
 | [Cowboy-chords.json](Cowboy-chords.json) | Example config: the eight open "cowboy" chords |
 | [screenshot.png](screenshot.png), [screenshot-dark.png](screenshot-dark.png) | Light and dark screenshots used in this README (GitHub shows the one matching your theme) |
+| [index.html](index.html) | Forwards the website's main address to `guitar_neck.html` (only needed for the hosted site) |
+| [.nojekyll](.nojekyll) | Tells GitHub Pages to publish the files as they are |
 | [LICENSE](LICENSE) | The GNU General Public License, version 3 |
 | [tools/embed-examples.mjs](tools/embed-examples.mjs) | Builds the four example configs into `guitar_neck.html` for its **Examples** menu. Run `node tools/embed-examples.mjs` after changing any of them (the tests fail if they are out of date) |
 | [tools/embed-screenshots.mjs](tools/embed-screenshots.mjs) | Copies the two screenshots into `manual.html`. Run `node tools/embed-screenshots.mjs` after updating them |
