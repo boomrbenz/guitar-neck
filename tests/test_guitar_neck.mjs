@@ -64,9 +64,27 @@ async function assertInvariants(page, contextLabel = '') {
       errors.push(`Unexpected fret numbers: ${fretNums.join(',')}`);
     }
 
+    // Seven slot buttons plus one editor (the selected slot) holding Root and Type
     const presetBtns = document.querySelectorAll('#preset-bar .preset-btn');
-    if (presetBtns.length !== 8) {
-      errors.push(`Expected 8 preset buttons, got ${presetBtns.length}`);
+    const editors = document.querySelectorAll('#preset-bar .preset-edit');
+    if (presetBtns.length !== 7 || editors.length !== 1) {
+      errors.push(`Expected 7 slot buttons + 1 editor, got ${presetBtns.length} + ${editors.length}`);
+    } else {
+      const ed = editors[0];
+      const slotChildren = Array.from(document.getElementById('preset-bar').children);
+      if (slotChildren.indexOf(ed) !== activePreset) errors.push(`Editor at position ${slotChildren.indexOf(ed)}, activePreset=${activePreset}`);
+      if (!ed.contains(document.getElementById('root')) || !ed.contains(document.getElementById('type'))) {
+        errors.push('Root/Type menus are not inside the selected slot');
+      }
+      if (ed.querySelector('.preset-key').textContent !== String(activePreset + 1)) errors.push('Editor key badge mismatch');
+    }
+    const sel = presets[activePreset];
+    if (!sel || sel.root !== root || sel.type !== type || sel.minFret !== minFret || sel.maxFret !== maxFret) {
+      errors.push(`Selected slot ${JSON.stringify(sel)} does not match view ${root}/${type}/${minFret}-${maxFret}`);
+    }
+    const storedPresets = localStorage.getItem('guitar_neck_presets_v1');
+    if (storedPresets !== null && JSON.stringify(JSON.parse(storedPresets)) !== JSON.stringify(presets)) {
+      errors.push('Stored presets differ from in-memory presets');
     }
 
     // 2. Region UI consistency
@@ -308,6 +326,7 @@ async function runTests() {
           await page.evaluate(([a, b]) => {
             minFret = a; maxFret = b;
             updateRegionUI();
+            saveActiveSlot();
             draw();
           }, [minF, maxF]);
           for (const pat of testPatterns) {
@@ -318,20 +337,34 @@ async function runTests() {
       }
     }
 
-    // Suite 3: Presets 1-8, Shift+click overwrite, & localStorage persistence
+    // Suite 3: Slot editing (click a slot, edit in place, auto-save) & localStorage persistence
     await page.selectOption('#tuning', 'Standard (EADGBe)');
     await page.evaluate(() => {
       capos = [0, 2, 2, 2, 0, 0];
       saveCaposToStorage();
       updateCapoUI();
-      minFret = 4; maxFret = 9;
-      updateRegionUI();
       draw();
     });
+    const before = await page.evaluate(() => presets.map(p => ({ ...p })));
+    await page.locator('#preset-bar > *').nth(5).click(); // Slot 6 button
+    assert.equal(await page.evaluate(() => activePreset), 5);
+    await assertInvariants(page, 'select slot 6');
     await page.selectOption('#root', '2'); // D
+    await assertInvariants(page, 'slot 6 root D');
     await page.selectOption('#type', 'Lydian mode');
-    await page.locator('#preset-bar .preset-btn').nth(5).click({ modifiers: ['Shift'] }); // Slot 6
-    await assertInvariants(page, 'after shift+click slot 6');
+    await assertInvariants(page, 'slot 6 Lydian');
+    await page.locator('#fret-min').fill('4');
+    await page.locator('#fret-max').fill('9');
+    await assertInvariants(page, 'slot 6 frets 4-9');
+    const after = await page.evaluate(() => presets.map(p => ({ ...p })));
+    assert.deepEqual(after[5], { root: 2, type: 'Lydian mode', minFret: 4, maxFret: 9 });
+    after.forEach((p, i) => { if (i !== 5) assert.deepEqual(p, before[i], `slot ${i + 1} changed`); });
+    assert.equal(await page.locator('#region-label').textContent(), 'Frets 4–9');
+    await page.click('#reset-region');
+    await assertInvariants(page, 'slot 6 reset region');
+    assert.equal(await page.evaluate(() => presets[5].maxFret), 15);
+    await page.locator('#fret-min').fill('4');
+    await page.locator('#fret-max').fill('9');
 
     await page.keyboard.press('1');
     await assertInvariants(page, 'keyboard 1');
@@ -341,7 +374,7 @@ async function runTests() {
     await assertInvariants(page, 'keyboard 6');
 
     await page.reload();
-    await page.keyboard.press('6');
+    assert.equal(await page.evaluate(() => activePreset), 5, 'selected slot persists across reload');
     assert.equal(await page.locator('#root').inputValue(), '2');
     assert.equal(await page.locator('#type').inputValue(), 'Lydian mode');
     assert.equal(await page.locator('#region-label').textContent(), 'Frets 4–9');
@@ -415,6 +448,8 @@ async function runTests() {
       assert.equal(await page.locator('#reload-config').evaluate(b => b.disabled), false);
       await assertInvariants(page, 'after legacy 4-slot config load');
 
+      assert.equal(await page.evaluate(() => activePreset), 1);
+
       // Mutate state and click Reload last
       await page.selectOption('#root', '0');
       await page.selectOption('#type', 'Whole tone scale');
@@ -425,6 +460,24 @@ async function runTests() {
       await assertInvariants(page, 'after reload-config');
     } finally {
       if (fs.existsSync(tmpCfgPath)) fs.unlinkSync(tmpCfgPath);
+    }
+
+    // Suite 4b: Config saved with no slot selected (older versions allowed this)
+    for (const [label, view, expectSlot] of [
+      ['matching view', { root: 0, type: 'Major 7th', minFret: 0, maxFret: 12 }, 2],
+      ['unmatched view', { root: 4, type: 'Phrygian mode', minFret: 1, maxFret: 5 }, 0],
+    ]) {
+      await page.evaluate((cfg) => applyConfig(cfg), {
+        version: 1, tuning: 'Standard (EADGBe)', ...view, activePreset: null,
+        presets: [
+          { root: 7, type: 'Major scale', minFret: 0, maxFret: 15 },
+          { root: 7, type: 'Mixolydian mode', minFret: 3, maxFret: 10 },
+          { root: 0, type: 'Major 7th', minFret: 0, maxFret: 12 },
+        ],
+      });
+      assert.equal(await page.evaluate(() => activePreset), expectSlot, label);
+      assert.deepEqual(await page.evaluate((i) => presets[i], expectSlot), view, label);
+      await assertInvariants(page, `no-slot config: ${label}`);
     }
 
     // Suite 5: Seeded Random-Walk Fuzzing (150 transitions)
@@ -447,7 +500,7 @@ async function runTests() {
         const b = Math.floor(rand() * 16);
         await page.evaluate(([lo, hi]) => {
           minFret = lo; maxFret = hi;
-          clearActivePreset();
+          saveActiveSlot();
           updateRegionUI();
           draw();
         }, [Math.min(a, b), Math.max(a, b)]);
@@ -456,8 +509,8 @@ async function runTests() {
       } else if (action === 5) {
         await page.keyboard.press(`${1 + Math.floor(rand() * 8)}`);
       } else if (action === 6) {
-        const slot = Math.floor(rand() * 8);
-        await page.locator('#preset-bar .preset-btn').nth(slot).click({ modifiers: ['Shift'] });
+        const slot = Math.floor(rand() * 7);
+        await page.locator('#preset-bar .preset-btn').nth(slot).click();
       } else if (action === 7) {
         await page.click('#toggle-degrees');
       } else if (action === 8) {
@@ -478,7 +531,7 @@ async function runTests() {
     }
 
     assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
-    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, presets 1-8, muted strings, legacy 4-slot config + reload, and 150-step random-walk fuzzing.');
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, and 150-step random-walk fuzzing.');
   } finally {
     await browser.close();
     server.close();

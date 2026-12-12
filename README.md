@@ -56,6 +56,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 ### 1. Root, Type & Tuning
 * **Root:** Select the root pitch (`C` through `B`).
 * **Type:** Choose from 14 scales/modes and 16 chords (full list below).
+* The **Root** and **Type** menus sit inside the selected preset slot (see [Presets](#6-quick-select-presets-18)), so whatever you pick is saved to that slot.
 * **Tuning:** Pick a preset tuning (Standard, Drop D/C, Open G/D/E/A, DADGAD, Half/Full step down) or select **`Custom…`** to open a 6-string note selector (`6` down to `1`). Click **Done** to collapse it, or **Edit** to reopen it later.
 
 #### Available Types
@@ -106,9 +107,10 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 * **All on** turns every string back on. Muted strings are remembered in `localStorage` and saved in config files; they apply to all presets.
 
 ### 6. Quick-Select Presets (`1–8`)
-* Two rows of 4 preset buttons (**1–4** and **5–8**) let you switch chords/scales rapidly while practicing or improvising.
+* Two rows of 4 preset slots (**1–4** and **5–8**) let you switch chords/scales rapidly while practicing or improvising.
 * **Switch:** Click a slot or press keys **`1`–`8`** on your keyboard. The number keys are ignored while Shift, Ctrl, Alt, or Cmd is held, so browser shortcuts like `Ctrl+1` still work.
-* **Overwrite a slot:** Dial in your `Root`, `Type`, and fret region, then **Shift+click** or **right-click** any slot to save it there. Presets persist in `localStorage`.
+* **Edit:** The selected slot is highlighted and holds the **Root** and **Type** menus. Changing either one, or the fret region, saves the change to that slot straight away; there is no separate save step. To try something without losing a slot, use a spare slot.
+* Presets and the selected slot persist in `localStorage`.
 
 ### 7. Fret Region Slider
 * Drag the left and right handles above the fretboard to focus on a specific fret box (`0–15`). This is the main way to use the app; see [Why a Fret Window?](#why-a-fret-window)
@@ -208,7 +210,7 @@ Config files are plain JSON, so you can write or edit them by hand. Pitches are 
 | `type` | string | Scale/chord name exactly as listed in [Available Types](#available-types) |
 | `minFret`, `maxFret` | numbers | Fret region, `0`–`15` |
 | `showDegrees`, `showNames` | booleans | Label toggles |
-| `activePreset` | number or `null` | Preset slot to select on load, counted from `0` (slot 1) to `7` (slot 8). When set, that preset's root, type, and fret region replace the top-level values |
+| `activePreset` | number or `null` | Preset slot to select on load, counted from `0` (slot 1) to `7` (slot 8). When set, that preset's root, type, and fret region replace the top-level values. If `null` (possible in files saved by older versions), the slot matching `root`, `type` and the fret region is selected; if none matches, those values go into slot 1 |
 | `presets` | list of 8 objects | Each has `root`, `type`, `minFret`, and `maxFret` |
 
 ---

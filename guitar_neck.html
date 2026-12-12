@@ -387,6 +387,33 @@
     opacity: 0.75;
   }
 
+  .preset-edit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    min-width: 0;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--root-stroke);
+    background: var(--root-fill);
+  }
+
+  .preset-edit .preset-key {
+    background: rgba(255,255,255,0.22);
+    color: var(--root-text);
+  }
+
+  .preset-edit select {
+    font-size: 12px;
+    padding: 3px 20px 3px 6px;
+    background-position: right 5px center;
+    min-width: 0;
+  }
+
+  .preset-edit #root { flex: 0 0 auto; }
+  .preset-edit #type { flex: 1 1 0; width: 0; text-overflow: ellipsis; }
+  .preset-edit select:focus { outline-color: var(--root-text); }
+
   .preset-hint {
     margin-top: 5px;
     font-size: 11px;
@@ -475,14 +502,6 @@
 <div class="card">
   <div class="controls">
     <div class="control-group">
-      <label>Root</label>
-      <select id="root"></select>
-    </div>
-    <div class="control-group">
-      <label>Type</label>
-      <select id="type"></select>
-    </div>
-    <div class="control-group">
       <label>Tuning</label>
       <select id="tuning"></select>
       <button id="edit-custom-tuning" hidden>Edit</button>
@@ -534,7 +553,11 @@
 
   <div class="preset-wrap">
     <div id="preset-bar" class="preset-bar"></div>
-    <div class="preset-hint">Click or press 1–8 to switch · Shift+click or right-click a slot to save current view</div>
+    <div id="slot-editor-stash" hidden>
+      <select id="root" aria-label="Root" title="Root note of the selected slot"></select>
+      <select id="type" aria-label="Type" title="Scale or chord of the selected slot"></select>
+    </div>
+    <div class="preset-hint">Click a slot or press 1–8 to switch · Change the root, type or fret window and the selected slot saves it automatically</div>
   </div>
 
   <div class="region-bar">
@@ -1121,45 +1144,55 @@ function savePresetsToStorage() {
 let presets = loadPresets();
 let activePreset = 0;
 
+const ACTIVE_SLOT_STORAGE_KEY = 'guitar_neck_active_slot_v1';
+
+function presetFretTag(p) {
+  if (p.minFret === 0 && p.maxFret === 15) return null;
+  const tag = document.createElement('span');
+  tag.className = 'preset-fret-tag';
+  tag.textContent = `${p.minFret}–${p.maxFret}`;
+  return tag;
+}
+
+function presetKey(idx) {
+  const keyEl = document.createElement('span');
+  keyEl.className = 'preset-key';
+  keyEl.textContent = `${idx + 1}`;
+  return keyEl;
+}
+
+// The selected slot is drawn as an editor holding the Root and Type menus;
+// the other slots are buttons that select themselves when clicked.
 function renderPresets() {
   const bar = document.getElementById('preset-bar');
+  const rootSel = document.getElementById('root');
+  const typeSel = document.getElementById('type');
+  const stash = document.getElementById('slot-editor-stash');
+  stash.appendChild(rootSel);
+  stash.appendChild(typeSel);
   bar.innerHTML = '';
   presets.forEach((p, idx) => {
+    if (idx === activePreset) {
+      const box = document.createElement('div');
+      box.className = 'preset-edit';
+      box.title = `Slot ${idx + 1} (selected): changes are saved to this slot`;
+      box.appendChild(presetKey(idx));
+      box.appendChild(rootSel);
+      box.appendChild(typeSel);
+      bar.appendChild(box);
+      return;
+    }
     const btn = document.createElement('button');
-    btn.className = 'preset-btn' + (activePreset === idx ? ' active' : '');
-    btn.title = `Slot ${idx + 1}: ${NOTE_NAMES[p.root]} ${p.type} (Frets ${p.minFret}–${p.maxFret}). Shift+click or right-click to overwrite.`;
-
-    const keyEl = document.createElement('span');
-    keyEl.className = 'preset-key';
-    keyEl.textContent = `${idx + 1}`;
-
+    btn.className = 'preset-btn';
+    btn.title = `Slot ${idx + 1}: ${NOTE_NAMES[p.root]} ${p.type} (Frets ${p.minFret}–${p.maxFret}). Click to select and edit.`;
+    btn.appendChild(presetKey(idx));
     const textEl = document.createElement('span');
     textEl.className = 'preset-text';
     textEl.textContent = `${NOTE_NAMES[p.root]} · ${p.type}`;
-
-    btn.appendChild(keyEl);
     btn.appendChild(textEl);
-
-    if (p.minFret !== 0 || p.maxFret !== 15) {
-      const tag = document.createElement('span');
-      tag.className = 'preset-fret-tag';
-      tag.textContent = `${p.minFret}–${p.maxFret}`;
-      btn.appendChild(tag);
-    }
-
-    btn.addEventListener('click', (e) => {
-      if (e.shiftKey) {
-        saveSlot(idx);
-      } else {
-        applyPreset(idx);
-      }
-    });
-
-    btn.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      saveSlot(idx);
-    });
-
+    const tag = presetFretTag(p);
+    if (tag) btn.appendChild(tag);
+    btn.addEventListener('click', () => applyPreset(idx));
     bar.appendChild(btn);
   });
 }
@@ -1168,6 +1201,7 @@ function applyPreset(idx) {
   const p = presets[idx];
   if (!p) return;
   activePreset = idx;
+  try { localStorage.setItem(ACTIVE_SLOT_STORAGE_KEY, String(idx)); } catch {}
   document.getElementById('root').value = p.root;
   document.getElementById('type').value = p.type;
   minFret = Math.min(p.minFret, p.maxFret);
@@ -1177,35 +1211,28 @@ function applyPreset(idx) {
   draw();
 }
 
-function saveSlot(idx) {
-  presets[idx] = {
+// Store the current root, type and fret window in the selected slot.
+function saveActiveSlot() {
+  presets[activePreset] = {
     root: parseInt(document.getElementById('root').value),
     type: document.getElementById('type').value,
     minFret,
     maxFret,
   };
-  activePreset = idx;
   savePresetsToStorage();
   renderPresets();
 }
 
-function clearActivePreset() {
-  if (activePreset !== null) {
-    activePreset = null;
-    renderPresets();
-  }
-}
-
 document.getElementById('fret-min').addEventListener('input', function() {
   minFret = Math.min(parseInt(this.value), maxFret);
-  clearActivePreset();
+  saveActiveSlot();
   updateRegionUI();
   draw();
 });
 
 document.getElementById('fret-max').addEventListener('input', function() {
   maxFret = Math.max(parseInt(this.value), minFret);
-  clearActivePreset();
+  saveActiveSlot();
   updateRegionUI();
   draw();
 });
@@ -1213,7 +1240,7 @@ document.getElementById('fret-max').addEventListener('input', function() {
 document.getElementById('reset-region').addEventListener('click', function() {
   minFret = 0;
   maxFret = 15;
-  clearActivePreset();
+  saveActiveSlot();
   updateRegionUI();
   draw();
 });
@@ -1410,7 +1437,7 @@ document.getElementById('custom-tuning-done').addEventListener('click', () => {
 
 ['root','type','tuning'].forEach(id => {
   document.getElementById(id).addEventListener('change', function() {
-    if (id !== 'tuning') clearActivePreset();
+    if (id !== 'tuning') saveActiveSlot();
     if (id === 'tuning') {
       const isCustom = this.value === CUSTOM_TUNING_OPTION;
       updateCustomTuningUI();
@@ -1516,19 +1543,17 @@ function applyConfig(cfg) {
     return;
   }
 
-  activePreset = null;
-  if (Number.isInteger(cfg.root) && cfg.root >= 0 && cfg.root < 12) {
-    document.getElementById('root').value = cfg.root;
+  // Older configs could be saved with no slot selected. Select the slot that
+  // matches the saved view; if none does, put the view in slot 1.
+  const view = sanitizePreset(cfg, presets[0]);
+  let match = presets.findIndex(p => p.root === view.root && p.type === view.type &&
+    p.minFret === view.minFret && p.maxFret === view.maxFret);
+  if (match < 0) {
+    match = 0;
+    presets[0] = view;
+    savePresetsToStorage();
   }
-  if (PATTERNS[cfg.type]) {
-    document.getElementById('type').value = cfg.type;
-  }
-  minFret = Number.isInteger(cfg.minFret) ? Math.max(0, Math.min(15, cfg.minFret)) : 0;
-  maxFret = Number.isInteger(cfg.maxFret) ? Math.max(minFret, Math.min(15, cfg.maxFret)) : 15;
-
-  updateRegionUI();
-  renderPresets();
-  draw();
+  applyPreset(match);
 }
 
 const PICKER_ID = 'guitar-neck-config';
@@ -1735,7 +1760,13 @@ try {
   if (savedName && lastConfigSnapshot) updateConfigNameUI(savedName);
 } catch {}
 updateReloadButtonUI();
-applyPreset(0);
+applyPreset((() => {
+  try {
+    const i = parseInt(localStorage.getItem(ACTIVE_SLOT_STORAGE_KEY));
+    if (i >= 0 && i < presets.length) return i;
+  } catch {}
+  return 0;
+})());
 </script>
 </body>
 </html>
