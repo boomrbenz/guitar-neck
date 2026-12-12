@@ -520,6 +520,17 @@
     color: var(--text3);
   }
 </style>
+<!-- Anonymous visit counter (GoatCounter: no cookies, no personal data).
+     Runs only on the hosted site, never in a downloaded copy. -->
+<script>
+if (location.hostname === 'boomrbenz.github.io') {
+  const gc = document.createElement('script');
+  gc.async = true;
+  gc.src = 'https://gc.zgo.at/count.js';
+  gc.dataset.goatcounter = 'https://guitar-neck.goatcounter.com/count';
+  document.head.appendChild(gc);
+}
+</script>
 </head>
 <body>
 

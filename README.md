@@ -237,6 +237,12 @@ The app itself does not depend on anything in `tests/`.
 
 ---
 
+## Privacy
+
+The app never sends your settings or presets anywhere; they stay in your browser. The hosted site counts visits anonymously with [GoatCounter](https://www.goatcounter.com) (no cookies, no personal data). The counter runs only on `boomrbenz.github.io`, so a downloaded copy counts nothing and never goes online.
+
+---
+
 ## License
 
 Copyright © 2026 boomrbenz.
