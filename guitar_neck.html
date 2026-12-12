@@ -237,6 +237,8 @@
   button:hover:not(.active) { background: var(--border); }
 
   .neck-scroll { overflow-x: auto; padding-bottom: 4px; }
+  /* The slider and the neck scale together (CSS zoom) so the handles stay over their frets. */
+  .neck-stage { width: max-content; }
 
   .region-bar {
     display: flex;
@@ -414,6 +416,20 @@
   .preset-edit #type { flex: 1 1 0; width: 0; text-overflow: ellipsis; }
   .preset-edit select:focus { outline-color: var(--root-text); }
 
+  /* Two slots per row leave too little room for both menus side by side:
+     put Type on its own line inside the selected slot. */
+  @media (max-width: 640px) {
+    .preset-edit { flex-wrap: wrap; row-gap: 4px; }
+    .preset-edit #root { flex: 1 1 auto; }
+    .preset-edit #type { flex: 1 1 100%; width: auto; }
+  }
+
+  .touch-only { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    .pointer-only { display: none; }
+    .touch-only { display: inline; }
+  }
+
   .preset-hint {
     margin-top: 5px;
     font-size: 11px;
@@ -431,6 +447,8 @@
   .config-actions {
     margin-left: auto;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: 8px;
   }
@@ -565,7 +583,7 @@
       <select id="root" aria-label="Root" title="Root note of the selected slot"></select>
       <select id="type" aria-label="Type" title="Scale or chord of the selected slot"></select>
     </div>
-    <div class="preset-hint">Click a slot or press 1–8 to switch · Change the root, type or fret window and the selected slot saves it automatically</div>
+    <div class="preset-hint"><span class="pointer-only">Click a slot or press 1–8</span><span class="touch-only">Tap a slot</span> to switch · Change the root, type or fret window and the selected slot saves it automatically</div>
   </div>
 
   <div class="region-bar">
@@ -577,6 +595,7 @@
   </div>
 
   <div class="neck-scroll">
+   <div id="neck-stage" class="neck-stage">
     <div class="region-slider-wrap">
       <div class="region-track"></div>
       <div id="region-range" class="region-range"></div>
@@ -584,6 +603,7 @@
       <input id="fret-max" class="region-slider" type="range" min="0" max="15" value="15" step="1" aria-label="Maximum fret">
     </div>
     <svg id="neck"></svg>
+   </div>
   </div>
 
   <hr class="divider">
@@ -1087,6 +1107,33 @@ function draw() {
   }
 }
 
+// Scale the slider and neck together to fit the screen, but no smaller than
+// NECK_MIN_SCALE so the labels stay readable; below that the neck scrolls.
+const NECK_MIN_SCALE = 0.8;
+const NECK_LEFT_PAD = 48, NECK_FRET_W = 50; // must match draw()
+
+function fitNeck() {
+  const scroller = document.querySelector('.neck-scroll');
+  const stage = document.getElementById('neck-stage');
+  const natural = parseFloat(document.getElementById('neck').getAttribute('width')) || 856;
+  const fit = Math.floor((scroller.clientWidth / natural) * 1000) / 1000;
+  const scale = Math.max(NECK_MIN_SCALE, Math.min(1, fit));
+  stage.style.zoom = scale === 1 ? '' : String(scale);
+}
+
+// When the neck has to scroll, bring the fret window into view if it isn't.
+function showFretWindow() {
+  const scroller = document.querySelector('.neck-scroll');
+  if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
+  const scale = parseFloat(document.getElementById('neck-stage').style.zoom) || 1;
+  const a = (minFret === 0 ? 0 : NECK_LEFT_PAD + NECK_FRET_W * (minFret - 1) - 8) * scale;
+  const b = (NECK_LEFT_PAD + NECK_FRET_W * maxFret + 8) * scale;
+  const left = scroller.scrollLeft, right = left + scroller.clientWidth;
+  if (a >= left && b <= right) return;
+  const target = (b - a) > scroller.clientWidth ? a : (a + b) / 2 - scroller.clientWidth / 2;
+  scroller.scrollLeft = Math.max(0, target);
+}
+
 function updateRegionUI() {
   const minEl = document.getElementById('fret-min');
   const maxEl = document.getElementById('fret-max');
@@ -1224,6 +1271,7 @@ function applyPreset(idx) {
   updateRegionUI();
   renderPresets();
   draw();
+  showFretWindow();
 }
 
 // Store the current root, type and fret window in the selected slot.
@@ -1258,7 +1306,12 @@ document.getElementById('reset-region').addEventListener('click', function() {
   saveActiveSlot();
   updateRegionUI();
   draw();
+  showFretWindow();
 });
+
+// After a handle is released (not while dragging, which would move it under the finger)
+['fret-min', 'fret-max'].forEach(id =>
+  document.getElementById(id).addEventListener('change', showFretWindow));
 
 function saveCaposToStorage() {
   try { localStorage.setItem(CAPOS_STORAGE_KEY, JSON.stringify(capos)); } catch {}
@@ -1814,6 +1867,12 @@ document.getElementById('examples').addEventListener('change', async function() 
 
 populateSelects();
 populateExamples();
+fitNeck();
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { fitNeck(); showFretWindow(); }).observe(document.querySelector('.neck-scroll'));
+} else {
+  window.addEventListener('resize', () => { fitNeck(); showFretWindow(); });
+}
 updateCustomTuningUI();
 updateCapoUI();
 updateStringsUI();

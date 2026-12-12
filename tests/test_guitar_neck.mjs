@@ -570,8 +570,42 @@ async function runTests() {
       await assertInvariants(page, `fuzz step ${step}`);
     }
 
+    // Suite 6: Phone layouts (portrait and landscape)
+    for (const [label, w, h] of [['portrait', 390, 844], ['landscape', 844, 390]]) {
+      const phone = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+      const pp = await phone.newPage();
+      pp.on('pageerror', err => runtimeErrors.push(`pageerror (${label}): ${err.message}`));
+      await pp.goto(url);
+      await pp.evaluate(() => { localStorage.clear(); });
+      await pp.reload();
+      const m = await pp.evaluate(() => {
+        const sc = document.querySelector('.neck-scroll');
+        return { docW: document.documentElement.scrollWidth, innerW: innerWidth,
+          zoom: parseFloat(document.getElementById('neck-stage').style.zoom) || 1,
+          fits: sc.scrollWidth <= sc.clientWidth + 1,
+          typeW: document.getElementById('type').getBoundingClientRect().width };
+      });
+      assert.equal(m.docW, m.innerW, `${label}: page is wider than the screen`);
+      if (label === 'landscape') assert.ok(m.fits && m.zoom < 1, `${label}: whole neck should fit, scaled (zoom ${m.zoom})`);
+      else assert.equal(m.zoom, 0.8, `${label}: neck should scale to the minimum and scroll`);
+      if (label === 'portrait') assert.ok(m.typeW > 120, `${label}: Type menu too narrow (${m.typeW}px)`);
+      // A window at the high end of the neck is scrolled into view, with both handles visible
+      await pp.evaluate(() => { minFret = 11; maxFret = 14; saveActiveSlot(); applyPreset(activePreset); });
+      const vis = await pp.evaluate(() => {
+        const sc = document.querySelector('.neck-scroll').getBoundingClientRect();
+        const st = document.getElementById('neck-stage');
+        const z = parseFloat(st.style.zoom) || 1;
+        // thumb centres: track runs from 8px to 758px of the 766px slider wrap, in stage units
+        const wrap = document.querySelector('.region-slider-wrap').getBoundingClientRect();
+        const thumbX = (f) => wrap.left + (8 + (f / 15) * 750) * z;
+        return { left: sc.left, right: sc.right, a: thumbX(minFret), b: thumbX(maxFret) };
+      });
+      assert.ok(vis.a >= vis.left && vis.b <= vis.right, `${label}: fret window handles not in view ${JSON.stringify(vis)}`);
+      await phone.close();
+    }
+
     assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
-    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, and 150-step random-walk fuzzing.');
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, 150-step random-walk fuzzing, and phone layouts.');
   } finally {
     await browser.close();
     server.close();

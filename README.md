@@ -32,6 +32,8 @@ Knowing the target notes for each chord, in the position you're already playing 
 
 Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari). There is nothing to install or build.
 
+**On a phone or small screen:** the fret slider and neck shrink together to fit. Held sideways, a phone shows the whole neck; held upright, the neck scrolls sideways and jumps to your fret window when you pick a slot or let go of a slider handle.
+
 > **Tip for Save/Load folder memory:** Opening `guitar_neck.html` over a local server (for example, `python -m http.server` in this folder and visiting `http://localhost:8000/guitar_neck.html`) allows Chrome/Edge to remember your last Save/Load directory across page refreshes.
 
 ## Files
