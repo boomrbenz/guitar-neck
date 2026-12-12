@@ -476,9 +476,49 @@ async function runTests() {
         ],
       });
       assert.equal(await page.evaluate(() => activePreset), expectSlot, label);
-      assert.deepEqual(await page.evaluate((i) => presets[i], expectSlot), view, label);
+      const slotNow = await page.evaluate((i) => presets[i], expectSlot);
+      if (label === 'matching view') assert.deepEqual(slotNow, view, label);
+      else assert.deepEqual(slotNow, { root: 7, type: 'Major scale', minFret: 0, maxFret: 15 }, `${label}: slot 1 left unchanged`);
       await assertInvariants(page, `no-slot config: ${label}`);
     }
+
+    // Suite 4c: Examples menu (configs built into the page)
+    const embedded = await page.evaluate(() => EXAMPLE_CONFIGS);
+    assert.equal(embedded.length, 4, 'four built-in examples');
+    for (const ex of embedded) {
+      const onDisk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', ex.file), 'utf8'));
+      assert.deepEqual(ex.config, onDisk, `${ex.file} built into the page is out of date: run node tools/embed-examples.mjs`);
+    }
+    assert.deepEqual(
+      await page.locator('#examples option').allTextContents(),
+      ['Examples…', ...embedded.map(ex => ex.label)]
+    );
+    // Cancel leaves everything as it was
+    const presetsBefore = await page.evaluate(() => JSON.stringify(presets));
+    page.once('dialog', d => d.dismiss());
+    await page.selectOption('#examples', '0');
+    assert.equal(await page.evaluate(() => JSON.stringify(presets)), presetsBefore);
+    assert.equal(await page.locator('#examples').inputValue(), '');
+    for (let i = 0; i < embedded.length; i++) {
+      const ex = embedded[i];
+      page.once('dialog', d => d.accept());
+      await page.selectOption('#examples', String(i));
+      const name = ex.file.replace(/\.json$/, '');
+      await page.waitForFunction((n) => document.getElementById('config-name').textContent === n, name);
+      assert.equal(await page.locator('#examples').inputValue(), '');
+      assert.equal(await page.locator('#tuning').inputValue(), ex.config.tuning);
+      assert.equal(await page.evaluate(() => activePreset), ex.config.activePreset);
+      assert.deepEqual(await page.evaluate(() => presets), ex.config.presets);
+      assert.deepEqual(await page.evaluate(() => mutedStrings), ex.config.mutedStrings || [false, false, false, false, false, false]);
+      await assertInvariants(page, `example ${ex.file}`);
+    }
+    // Reload last returns to the last example after changes
+    await page.keyboard.press('3');
+    await page.selectOption('#root', '1');
+    await page.click('#reload-config');
+    await page.waitForFunction((p) => JSON.stringify(presets) === p, JSON.stringify(embedded[3].config.presets));
+    assert.equal(await page.evaluate(() => activePreset), embedded[3].config.activePreset);
+    await assertInvariants(page, 'reload last after example');
 
     // Suite 5: Seeded Random-Walk Fuzzing (150 transitions)
     const rand = makePrng(20261206);
@@ -531,7 +571,7 @@ async function runTests() {
     }
 
     assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
-    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, and 150-step random-walk fuzzing.');
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, and 150-step random-walk fuzzing.');
   } finally {
     await browser.close();
     server.close();

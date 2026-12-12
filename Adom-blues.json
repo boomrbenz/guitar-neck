@@ -17,13 +17,13 @@
     0,
     0
   ],
-  "root": 11,
-  "type": "Dominant 7th",
+  "root": 9,
+  "type": "Mixolydian mode",
   "minFret": 4,
   "maxFret": 9,
   "showDegrees": true,
   "showNames": true,
-  "activePreset": null,
+  "activePreset": 0,
   "presets": [
     {
       "root": 9,

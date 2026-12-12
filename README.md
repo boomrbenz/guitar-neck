@@ -46,6 +46,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [Cowboy-chords.json](Cowboy-chords.json) | Example config: the eight open "cowboy" chords |
 | [screenshot.png](screenshot.png), [screenshot-dark.png](screenshot-dark.png) | Light and dark screenshots used in this README (GitHub shows the one matching your theme) |
 | [LICENSE](LICENSE) | The GNU General Public License, version 3 |
+| [tools/embed-examples.mjs](tools/embed-examples.mjs) | Builds the four example configs into `guitar_neck.html` for its **Examples** menu. Run `node tools/embed-examples.mjs` after changing any of them (the tests fail if they are out of date) |
 | [tools/embed-screenshots.mjs](tools/embed-screenshots.mjs) | Copies the two screenshots into `manual.html`. Run `node tools/embed-screenshots.mjs` after updating them |
 | [tests/](tests/) | Automated Playwright test suite (optional; see [tests/README.md](tests/README.md)) |
 
@@ -120,6 +121,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 
 ### 8. Save, Load & Reload Configs
 * **Save config:** Exports your tuning, custom tuning, capo setup, muted strings, toggles, fret region, and all 8 preset slots to a `.json` file.
+* **Examples:** Loads one of the four [example configs](#example-configs). They are built into the app, so the menu works even if you only have `guitar_neck.html`. You are asked to confirm first, because an example replaces your tuning, capo, strings and all 8 slots.
 * **Load config:** Loads a saved `.json` configuration (existing 4-slot config files are supported and keep defaults for slots `5–8`).
 * **Reload last:** Re-reads the last saved/loaded config file from disk (or restores the last saved snapshot from `localStorage`), undoing unsaved tweaks.
 
@@ -127,7 +129,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 
 ## Example Configs
 
-Load any of these files with **Load config**, then use keys `1`–`8` to step through its presets.
+Pick any of these from the **Examples** menu (or load the file with **Load config**), then use keys `1`–`8` to step through its presets.
 
 ### `Cowboy-chords.json`: the eight open "cowboy" chords
 The first chords most guitarists learn, all in open position (window `0–3`, standard tuning). Each preset shows every note of the chord in that window: the familiar open shape is there, along with extra notes you can add or leave out, such as the G on fret 3 of the low E string for a fuller C.
@@ -210,7 +212,7 @@ Config files are plain JSON, so you can write or edit them by hand. Pitches are 
 | `type` | string | Scale/chord name exactly as listed in [Available Types](#available-types) |
 | `minFret`, `maxFret` | numbers | Fret region, `0`–`15` |
 | `showDegrees`, `showNames` | booleans | Label toggles |
-| `activePreset` | number or `null` | Preset slot to select on load, counted from `0` (slot 1) to `7` (slot 8). When set, that preset's root, type, and fret region replace the top-level values. If `null` (possible in files saved by older versions), the slot matching `root`, `type` and the fret region is selected; if none matches, those values go into slot 1 |
+| `activePreset` | number or `null` | Preset slot to select on load, counted from `0` (slot 1) to `7` (slot 8). When set, that preset's root, type, and fret region replace the top-level values. If `null` (possible in files saved by older versions), the slot matching `root`, `type` and the fret region is selected; if none matches, slot 1 is selected |
 | `presets` | list of 8 objects | Each has `root`, `type`, `minFret`, and `maxFret` |
 
 ---
