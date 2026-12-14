@@ -222,6 +222,9 @@ if (location.hostname === 'boomrbenz.github.io') {
   <tr><td><code>C-diatonic.json</code></td><td>Example practice set: the seven chords of C major.</td></tr>
   <tr><td><code>Keith-open-G.json</code></td><td>Example practice set: Keith Richards-style 5-string open G.</td></tr>
   <tr><td><code>Cowboy-chords.json</code></td><td>Example practice set: the eight open "cowboy" chords for beginners.</td></tr>
+  <tr><td><code>Bass-5-string-C-diatonic.json</code></td><td>Example practice set: the chords of C major on a 5-string bass.</td></tr>
+  <tr><td><code>Mandolin-G-diatonic.json</code></td><td>Example practice set: the chords of G major on a mandolin.</td></tr>
+  <tr><td><code>Banjo-G-diatonic.json</code></td><td>Example practice set: the chords of G major on a 5-string banjo in open G.</td></tr>
   <tr><td><code>LICENSE</code></td><td>The terms for using and sharing the app (see <a href="#license">License</a>).</td></tr>
 </table>
 <p>Any modern browser works: Chrome, Edge, Firefox or Safari. Chrome and Edge give the best experience for saving and loading configs (see <a href="#save-load">Save, load and reload</a>).</p>
@@ -400,6 +403,31 @@ if (location.hostname === 'boomrbenz.github.io') {
   <tr><td>6</td><td>F major triad</td><td>5–9</td><td>IV in C: the Keith shape on frets 6–7 over the barre</td></tr>
   <tr><td>7</td><td>G major triad</td><td>5–9</td><td>V in C</td></tr>
   <tr><td>8</td><td>C blues scale</td><td>5–9</td><td>Riffs and fills in C</td></tr>
+</table>
+
+<h3>Other instruments: 5-string bass, mandolin and banjo</h3>
+<p>
+  <code>Bass-5-string-C-diatonic.json</code>, <code>Mandolin-G-diatonic.json</code> and <code>Banjo-G-diatonic.json</code> are laid out like <code>C-diatonic.json</code>: presets 1–7 are the seven chords of the key, and preset 8 is its major scale (shown first). The neck always has six strings, so each one uses a <span class="ui">Custom</span> tuning and turns off the strings the instrument doesn't have.
+</p>
+<table>
+  <tr><th>Config</th><th>Tuning (low to high)</th><th>Key</th><th>Frets</th></tr>
+  <tr><td><code>Bass-5-string-C-diatonic.json</code></td><td>B E A D G</td><td>C major</td><td>1–5</td></tr>
+  <tr><td><code>Mandolin-G-diatonic.json</code></td><td>G D A E</td><td>G major</td><td>0–7</td></tr>
+  <tr><td><code>Banjo-G-diatonic.json</code></td><td>Open G: g D G B D</td><td>G major</td><td>0–5</td></tr>
+</table>
+<p>
+  On a banjo the short 5th string starts at fret 5. Here it is a D string with a capo at fret 5, so its open note (g) shows at fret 5 and the frets above it are right; its label by the nut reads D.
+</p>
+<table>
+  <tr><th>Key</th><th>Bass (C)</th><th>Mandolin, banjo (G)</th><th>Chord in the key</th></tr>
+  <tr><td>1</td><td>C</td><td>G</td><td>I</td></tr>
+  <tr><td>2</td><td>Dm</td><td>Am</td><td>ii</td></tr>
+  <tr><td>3</td><td>Em</td><td>Bm</td><td>iii</td></tr>
+  <tr><td>4</td><td>F</td><td>C</td><td>IV</td></tr>
+  <tr><td>5</td><td>G</td><td>D</td><td>V</td></tr>
+  <tr><td>6</td><td>Am</td><td>Em</td><td>vi</td></tr>
+  <tr><td>7</td><td>B°</td><td>F♯°</td><td>vii°</td></tr>
+  <tr><td>8</td><td>C major scale</td><td>G major scale</td><td>The scale all seven chords come from (shown first)</td></tr>
 </table>
 
 <h2 id="tips">7. Tips and troubleshooting</h2>

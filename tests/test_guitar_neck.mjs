@@ -484,7 +484,7 @@ async function runTests() {
 
     // Suite 4c: Examples menu (configs built into the page)
     const embedded = await page.evaluate(() => EXAMPLE_CONFIGS);
-    assert.equal(embedded.length, 4, 'four built-in examples');
+    assert.equal(embedded.length, 7, 'seven built-in examples');
     for (const ex of embedded) {
       const onDisk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', ex.file), 'utf8'));
       assert.deepEqual(ex.config, onDisk, `${ex.file} built into the page is out of date: run node tools/embed-examples.mjs`);
@@ -516,8 +516,8 @@ async function runTests() {
     await page.keyboard.press('3');
     await page.selectOption('#root', '1');
     await page.click('#reload-config');
-    await page.waitForFunction((p) => JSON.stringify(presets) === p, JSON.stringify(embedded[3].config.presets));
-    assert.equal(await page.evaluate(() => activePreset), embedded[3].config.activePreset);
+    await page.waitForFunction((p) => JSON.stringify(presets) === p, JSON.stringify(embedded[embedded.length - 1].config.presets));
+    assert.equal(await page.evaluate(() => activePreset), embedded[embedded.length - 1].config.activePreset);
     await assertInvariants(page, 'reload last after example');
 
     // Suite 5: Seeded Random-Walk Fuzzing (150 transitions)

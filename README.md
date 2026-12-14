@@ -6,7 +6,7 @@ A practice tool for improvising over chord changes. It shows scales, modes, and 
 
 A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's **Help** button.
 
-**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `Keith-open-G.json`, `Cowboy-chords.json`). They open the app by double-clicking it; no install or internet connection is needed.
+**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `Keith-open-G.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
@@ -48,11 +48,14 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [C-diatonic.json](C-diatonic.json) | Example config: the diatonic chords of C major |
 | [Keith-open-G.json](Keith-open-G.json) | Example config: Keith Richards-style 5-string open G |
 | [Cowboy-chords.json](Cowboy-chords.json) | Example config: the eight open "cowboy" chords |
+| [Bass-5-string-C-diatonic.json](Bass-5-string-C-diatonic.json) | Example config: the diatonic chords of C major on a 5-string bass |
+| [Mandolin-G-diatonic.json](Mandolin-G-diatonic.json) | Example config: the diatonic chords of G major on a mandolin |
+| [Banjo-G-diatonic.json](Banjo-G-diatonic.json) | Example config: the diatonic chords of G major on a 5-string banjo in open G |
 | [screenshot.png](screenshot.png), [screenshot-dark.png](screenshot-dark.png) | Light and dark screenshots used in this README (GitHub shows the one matching your theme) |
 | [index.html](index.html) | Forwards the website's main address to `guitar_neck.html` (only needed for the hosted site) |
 | [.nojekyll](.nojekyll) | Tells GitHub Pages to publish the files as they are |
 | [LICENSE](LICENSE) | The GNU General Public License, version 3 |
-| [tools/embed-examples.mjs](tools/embed-examples.mjs) | Builds the four example configs into `guitar_neck.html` for its **Examples** menu. Run `node tools/embed-examples.mjs` after changing any of them (the tests fail if they are out of date) |
+| [tools/embed-examples.mjs](tools/embed-examples.mjs) | Builds the example configs into `guitar_neck.html` for its **Examples** menu. Run `node tools/embed-examples.mjs` after changing any of them (the tests fail if they are out of date) |
 | [tools/embed-screenshots.mjs](tools/embed-screenshots.mjs) | Copies the two screenshots into `manual.html`. Run `node tools/embed-screenshots.mjs` after updating them |
 | [tests/](tests/) | Automated Playwright test suite (optional; see [tests/README.md](tests/README.md)) |
 
@@ -127,7 +130,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 
 ### 8. Save, Load & Reload Configs
 * **Save config:** Exports your tuning, custom tuning, capo setup, muted strings, toggles, fret region, and all 8 preset slots to a `.json` file.
-* **Examples:** Loads one of the four [example configs](#example-configs). They are built into the app, so the menu works even if you only have `guitar_neck.html`. You are asked to confirm first, because an example replaces your tuning, capo, strings and all 8 slots.
+* **Examples:** Loads one of the seven [example configs](#example-configs). They are built into the app, so the menu works even if you only have `guitar_neck.html`. You are asked to confirm first, because an example replaces your tuning, capo, strings and all 8 slots.
 * **Load config:** Loads a saved `.json` configuration (existing 4-slot config files are supported and keep defaults for slots `5–8`).
 * **Reload last:** Re-reads the last saved/loaded config file from disk (or restores the last saved snapshot from `localStorage`), undoing unsaved tweaks.
 
@@ -196,6 +199,28 @@ The presets cover two positions, for songs in G (such as *Honky Tonk Women*) and
 | 6 | F Major triad | 5–9 | IV in C: the Keith shape on frets 6–7 over the barre |
 | 7 | G Major triad | 5–9 | V in C |
 | 8 | C Blues scale | 5–9 | Riffs and fills in C |
+
+### Other instruments: `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`
+The same layout as `C-diatonic.json`, set up for three other instruments. The neck always has six strings, so each config uses a **Custom** tuning and turns off the strings the instrument doesn't have (see [Strings](#5-strings-mute)).
+
+| Config | Tuning (low to high) | Key | Window |
+|--------|----------------------|-----|--------|
+| `Bass-5-string-C-diatonic.json` | B E A D G (lowest row off) | C major | 1–5 |
+| `Mandolin-G-diatonic.json` | G D A E (two lowest rows off) | G major | 0–7 |
+| `Banjo-G-diatonic.json` | open G: g D G B D (lowest row off) | G major | 0–5 |
+
+On the banjo, the short 5th string starts at fret 5. It is shown as a D string with a capo at fret 5, so its open note (g) appears at fret 5 and the frets above it are correct; its label by the nut reads D.
+
+| Slot | Bass (C) | Mandolin, banjo (G) | Roman numeral |
+|------|----------|---------------------|---------------|
+| 1 | C | G | I |
+| 2 | Dm | Am | ii |
+| 3 | Em | Bm | iii |
+| 4 | F | C | IV |
+| 5 | G | D | V |
+| 6 | Am | Em | vi |
+| 7 | B° | F♯° | vii° |
+| 8 | C Major scale | G Major scale | (the parent scale; loads as the active preset) |
 
 ---
 

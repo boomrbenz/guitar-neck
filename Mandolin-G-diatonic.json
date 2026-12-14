@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tuning": "Custom…",
+  "customTuning": [4, 9, 7, 2, 9, 4],
+  "capos": [0, 0, 0, 0, 0, 0],
+  "mutedStrings": [true, true, false, false, false, false],
+  "root": 7,
+  "type": "Major scale",
+  "minFret": 0,
+  "maxFret": 7,
+  "showDegrees": true,
+  "showNames": true,
+  "activePreset": 7,
+  "presets": [
+    { "root": 7,   "type": "Major triad",      "minFret": 0, "maxFret": 7 },
+    { "root": 9,   "type": "Minor triad",      "minFret": 0, "maxFret": 7 },
+    { "root": 11,  "type": "Minor triad",      "minFret": 0, "maxFret": 7 },
+    { "root": 0,   "type": "Major triad",      "minFret": 0, "maxFret": 7 },
+    { "root": 2,   "type": "Major triad",      "minFret": 0, "maxFret": 7 },
+    { "root": 4,   "type": "Minor triad",      "minFret": 0, "maxFret": 7 },
+    { "root": 6,   "type": "Diminished triad", "minFret": 0, "maxFret": 7 },
+    { "root": 7,   "type": "Major scale",      "minFret": 0, "maxFret": 7 }
+  ]
+}

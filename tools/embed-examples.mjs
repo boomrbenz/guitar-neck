@@ -13,6 +13,9 @@ export const EXAMPLES = [
   ['Adom-blues.json', 'A dominant blues'],
   ['C-diatonic.json', 'C major diatonic chords'],
   ['Keith-open-G.json', 'Keith Richards open G (5-string)'],
+  ['Bass-5-string-C-diatonic.json', '5-string bass: C major chords'],
+  ['Mandolin-G-diatonic.json', 'Mandolin: G major chords'],
+  ['Banjo-G-diatonic.json', 'Banjo (open G): G major chords'],
 ];
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
