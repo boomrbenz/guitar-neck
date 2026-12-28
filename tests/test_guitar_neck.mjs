@@ -34,10 +34,10 @@ function startStaticServer() {
   });
 }
 
-async function launchBrowser() {
+async function launchBrowser(options = {}) {
   for (const channel of ['chrome', 'msedge']) {
     try {
-      return await chromium.launch({ channel, headless: true });
+      return await chromium.launch({ channel, headless: true, ...options });
     } catch {}
   }
   throw new Error('Could not launch Chrome or Edge via playwright-core.');
@@ -58,7 +58,7 @@ async function assertInvariants(page, contextLabel = '') {
     // 1. Check 15 fret numbers & 8 preset buttons
     const texts = Array.from(svg.querySelectorAll('text'));
     const fretNums = texts
-      .filter(t => t.getAttribute('font-size') === '10')
+      .filter(t => t.classList.contains('fret-number'))
       .map(t => t.textContent);
     if (fretNums.join(',') !== '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15') {
       errors.push(`Unexpected fret numbers: ${fretNums.join(',')}`);
@@ -115,7 +115,7 @@ async function assertInvariants(page, contextLabel = '') {
       errors.push(`edit-custom-tuning hidden=${editCustomHidden} for tuning=${tuningKey}`);
     }
 
-    // 4. Verify every note dot (r=12.5) position, color, and label
+    // 4. Verify every note dot (r=14) position, color, and label
     const scaleNotes = new Set(pattern.map(i => ((root + i) % 12 + 12) % 12));
     const thirdInt = pattern.find(i => i === 3 || i === 4) ?? null;
     const thirdPitch = thirdInt !== null ? ((root + thirdInt) % 12 + 12) % 12 : null;
@@ -125,11 +125,12 @@ async function assertInvariants(page, contextLabel = '') {
     const sevPitch = sevInt !== null ? ((root + sevInt) % 12 + 12) % 12 : null;
 
     const leftPad = 48, topPad = 30, fretW = 50, stringH = 30;
-    const dots = Array.from(svg.querySelectorAll('circle[r="12.5"]'));
+    const dots = Array.from(svg.querySelectorAll('circle[r="14"]'));
     const seenCoords = new Set();
 
     for (const dot of dots) {
-      const cx = parseFloat(dot.getAttribute('cx'));
+      const rawCx = parseFloat(dot.getAttribute('cx'));
+      const cx = leftHanded ? parseFloat(svg.getAttribute('width')) - rawCx : rawCx;
       const cy = parseFloat(dot.getAttribute('cy'));
       const s = Math.round((cy - topPad) / stringH);
       if (s < 0 || s > 5 || Math.abs(cy - (topPad + stringH * s)) > 0.1) {
@@ -277,6 +278,7 @@ async function runTests() {
     await assertInvariants(page, 'initial default');
 
     // Help button opens manual.html in a new tab
+    await openMenu(page);
     const [helpPage] = await Promise.all([context.waitForEvent('page'), page.click('#help-link')]);
     await helpPage.waitForLoadState();
     assert.match(helpPage.url(), /\/manual\.html$/);
@@ -285,10 +287,7 @@ async function runTests() {
 
     // Toggle Degrees / Note names (4 combinations)
     for (const [deg, nam] of [[true, false], [false, true], [false, false], [true, true]]) {
-      const degActive = await page.locator('#toggle-degrees').evaluate(e => e.classList.contains('active'));
-      if (degActive !== deg) await page.click('#toggle-degrees');
-      const namActive = await page.locator('#toggle-names').evaluate(e => e.classList.contains('active'));
-      if (namActive !== nam) await page.click('#toggle-names');
+      await page.selectOption('#labels', deg ? (nam ? 'both' : 'degrees') : (nam ? 'names' : 'none'));
       await assertInvariants(page, `toggles deg=${deg} nam=${nam}`);
     }
 
@@ -453,6 +452,7 @@ async function runTests() {
       // Mutate state and click Reload last
       await page.selectOption('#root', '0');
       await page.selectOption('#type', 'Whole tone scale');
+      await openMenu(page);
       await page.click('#reload-config');
       await page.waitForFunction(() => document.getElementById('root').value === '7');
       assert.equal(await page.locator('#root').inputValue(), '7');
@@ -493,16 +493,43 @@ async function runTests() {
       await page.locator('#examples option').allTextContents(),
       ['Examples…', ...embedded.map(ex => ex.label)]
     );
+    // Opening and closing the menu
+    const menuOpen = async () => {
+      const visible = await page.locator('#menu-panel').isVisible();
+      assert.equal(await page.locator('#menu-button').getAttribute('aria-expanded'), String(visible));
+      return visible;
+    };
+    assert.equal(await menuOpen(), false, 'menu starts closed');
+    await page.click('#menu-button');
+    assert.equal(await menuOpen(), true);
+    for (const choice of ['dark', 'light', 'auto']) await page.click(`[data-theme-choice="${choice}"]`);
+    assert.equal(await menuOpen(), true, 'choosing a theme leaves the menu open');
+    await page.keyboard.press('Escape');
+    assert.equal(await menuOpen(), false, 'Escape closes the menu');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-button');
+    await page.click('#menu-button');
+    await page.click('h1');
+    assert.equal(await menuOpen(), false, 'a click elsewhere closes the menu');
+    await page.click('#menu-button');
+    await page.click('#menu-button');
+    assert.equal(await menuOpen(), false, 'the button closes the menu');
     // Cancel leaves everything as it was
     const presetsBefore = await page.evaluate(() => JSON.stringify(presets));
-    page.once('dialog', d => d.dismiss());
+    await openMenu(page);
     await page.selectOption('#examples', '0');
+    assert.match(await page.locator('#message-text').textContent(), /all 8 slots/);
+    await page.keyboard.press('5'); // slot keys do nothing while a message is open
+    await page.click('#message-cancel');
+    await openMenu(page);
+    await page.selectOption('#examples', '0');
+    await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => JSON.stringify(presets)), presetsBefore);
     assert.equal(await page.locator('#examples').inputValue(), '');
     for (let i = 0; i < embedded.length; i++) {
       const ex = embedded[i];
-      page.once('dialog', d => d.accept());
+      await openMenu(page);
       await page.selectOption('#examples', String(i));
+      await page.click('#message-ok');
       const name = ex.file.replace(/\.json$/, '');
       await page.waitForFunction((n) => document.getElementById('config-name').textContent === n, name);
       assert.equal(await page.locator('#examples').inputValue(), '');
@@ -512,21 +539,562 @@ async function runTests() {
       assert.deepEqual(await page.evaluate(() => mutedStrings), ex.config.mutedStrings || [false, false, false, false, false, false]);
       await assertInvariants(page, `example ${ex.file}`);
     }
+    // Embedded previews block the browser's own pop-ups: Examples must still work there
+    const embed = await context.newPage();
+    await embed.goto(url);
+    await embed.evaluate((src) => {
+      document.body.innerHTML = '<iframe sandbox="allow-scripts" style="width:900px;height:800px"></iframe>';
+      document.querySelector('iframe').src = src;
+    }, url);
+    const frame = embed.frameLocator('iframe');
+    await openMenu(frame);
+    await frame.locator('#examples').selectOption('2');
+    await frame.locator('#message-ok').click();
+    await frame.locator('#config-name', { hasText: embedded[2].file.replace(/\.json$/, '') }).waitFor({ timeout: 5000 });
+    await embed.close();
+    // A file that isn't a config shows a message and changes nothing
+    const slotsBefore = await page.evaluate(() => JSON.stringify(presets));
+    await page.setInputFiles('#config-file', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('not json') });
+    await page.locator('#message-text', { hasText: 'Could not load configuration' }).waitFor();
+    assert.equal(await page.locator('#message-cancel').isHidden(), true);
+    await page.click('#message-ok');
+    assert.equal(await page.evaluate(() => JSON.stringify(presets)), slotsBefore);
     // Reload last returns to the last example after changes
     await page.keyboard.press('3');
     await page.selectOption('#root', '1');
+    await openMenu(page);
     await page.click('#reload-config');
     await page.waitForFunction((p) => JSON.stringify(presets) === p, JSON.stringify(embedded[embedded.length - 1].config.presets));
     assert.equal(await page.evaluate(() => activePreset), embedded[embedded.length - 1].config.activePreset);
     await assertInvariants(page, 'reload last after example');
+
+    // Suite 4d: Transpose (all slots move together; windows stay put or slide)
+    const setup = () => page.evaluate(() => {
+      const { tuning, customTuning: t, capos: c, mutedStrings: m, showDegrees: d, showNames: n, activePreset: a } = buildConfig();
+      return JSON.stringify([tuning, t, c, m, d, n, a]);
+    });
+    const getSlots = () => page.evaluate(() => presets.map(p => ({ ...p })));
+    const shifted = (slots, n, slide = 0) => slots.map(p => {
+      const by = p.minFret === 0 && p.maxFret === 15 ? 0 : slide;
+      return { ...p, root: (((p.root + n) % 12) + 12) % 12, minFret: p.minFret + by, maxFret: p.maxFret + by };
+    });
+    const text = (id) => page.locator(id).textContent();
+    // Dots in the window as string:fret from its start (open strings count as fret 0;
+    // colors are left out because open strings have their own, checked by the invariants)
+    const shape = () => page.evaluate(() => [...document.querySelectorAll('#neck circle[r="14"]')]
+      .map(c => ({ y: c.getAttribute('cy'), f: +c.getAttribute('cx') === 16 ? 0 : (+c.getAttribute('cx') - 23) / 50 }))
+      .filter(d => d.f >= minFret && d.f <= maxFret)
+      .map(d => `${d.y}:${d.f - minFret}`).sort());
+    for (const file of ['C-diatonic.json', 'Keith-open-G.json']) {
+      const ex = embedded.find(x => x.file === file);
+      await page.evaluate((cfg) => applyConfig(cfg), ex.config);
+      const slots0 = await getSlots();
+      const setup0 = await setup();
+      const active = ex.config.activePreset;
+      const key = slots0[active].root;
+      await page.click('#toggle-transpose');
+      assert.equal(await page.locator('#transpose-choice').isHidden(), true, 'nothing to choose before a new key is picked');
+      const shape0 = await shape();
+      for (let to = 0; to < 12; to++) {
+        if (to === key) continue;
+        await page.selectOption('#transpose-to', String(to));
+        assert.deepEqual(await getSlots(), shifted(slots0, to - key), `${file} to ${to}`);
+        for (const k of [2, 7, 8, 1, active + 1]) {
+          await page.keyboard.press(String(k));
+          await assertInvariants(page, `${file} to ${to}, slot ${k}`);
+        }
+        if (await page.locator('#transpose-shapes').isEnabled()) {
+          await page.click('#transpose-shapes');
+          const now = await getSlots();
+          const slide = now[active].minFret - slots0[active].minFret;
+          assert.equal((((slide - (to - key)) % 12) + 12) % 12, 0, `${file} to ${to}: slid ${slide}`);
+          assert.deepEqual(now, shifted(slots0, to - key, slide));
+          assert.deepEqual(await shape(), shape0, `${file} to ${to}: same shape`);
+          await assertInvariants(page, `${file} to ${to}, same shapes`);
+          await page.click('#transpose-stay');
+          assert.deepEqual(await getSlots(), shifted(slots0, to - key), 'back to staying put');
+          await page.click('#transpose-shapes');
+        }
+        assert.equal(await setup(), setup0);
+        await page.click('#transpose-reset');
+        assert.deepEqual(await getSlots(), slots0, `${file}: Original key`);
+        assert.equal(await text('#toggle-transpose'), 'Transpose');
+        await page.evaluate(() => applyTranspose(0, false));
+      }
+      await page.click('#transpose-done');
+      assert.equal(await page.locator('#transpose-panel').isHidden(), true);
+    }
+    // Known results: C major set, frets 4–9
+    await page.evaluate((cfg) => applyConfig(cfg), diatonicConfig(embedded));
+    await page.click('#toggle-transpose');
+    assert.equal(await text('#transpose-from'), 'C');
+    await page.selectOption('#transpose-to', '3');
+    assert.equal(await text('#toggle-transpose'), 'Transpose +3');
+    assert.equal(await text('#transpose-stay'), 'Stay at frets 4–9');
+    assert.equal(await text('#transpose-shapes'), 'Same shapes, frets 7–12');
+    await page.keyboard.press('2');
+    assert.equal(await text('#transpose-from'), 'D', 'the panel follows the selected slot');
+    await page.selectOption('#transpose-to', '7'); // D to G: up 5
+    assert.equal((await getSlots())[0].root, 5, 'C moved to F as well');
+    await page.click('#transpose-shapes');
+    assert.equal(await text('#region-label'), 'Frets 9–14');
+    await page.selectOption('#transpose-to', '9'); // D to A: up 7 has no room, down 5 neither
+    assert.equal(await page.locator('#transpose-shapes').isDisabled(), true);
+    assert.equal(await text('#region-label'), 'Frets 4–9');
+    await page.selectOption('#transpose-to', '0'); // D to C: down 2, still set to same shapes
+    assert.equal(await text('#region-label'), 'Frets 2–7');
+    // Editing a window while slid: Original key puts it back where it belongs
+    await page.locator('#fret-max').fill('5');
+    await assertInvariants(page, 'window edited while slid');
+    await page.click('#transpose-reset');
+    assert.equal(await text('#region-label'), 'Frets 4–7');
+    assert.equal((await getSlots())[0].maxFret, 9);
+    // A capo the window was in front of stays behind it
+    await page.selectOption('#transpose-to', '0');
+    await page.evaluate(() => { capos = [3, 3, 3, 3, 3, 3]; saveCaposToStorage(); updateCapoUI(); draw(); });
+    await page.selectOption('#transpose-to', '1'); // down 1: 4 to 3, just fits
+    assert.equal(await page.locator('#transpose-shapes').isEnabled(), true);
+    await page.selectOption('#transpose-to', '0'); // down 2 would go behind the capo; up 10 is off the neck
+    assert.equal(await page.locator('#transpose-shapes').isDisabled(), true);
+    // Full-neck windows don't slide; with nothing else there is nothing to choose
+    await page.evaluate(() => applyConfig({ version: 1, tuning: 'Standard (EADGBe)', activePreset: 0,
+      presets: DEFAULT_PRESETS }));
+    await page.selectOption('#transpose-to', '0');
+    assert.equal(await page.locator('#transpose-choice').isHidden(), true);
+    // Open-position shapes get a note about open strings; persistence; reset on load
+    await page.evaluate((cfg) => applyConfig(cfg), embedded.find(x => x.file === 'Cowboy-chords.json').config);
+    await page.selectOption('#transpose-to', '10');
+    assert.equal(await page.locator('#transpose-note').isHidden(), true);
+    await page.click('#transpose-shapes');
+    assert.equal(await text('#region-label'), 'Frets 3–6');
+    assert.equal(await page.locator('#transpose-note').isHidden(), false);
+    const saved = await getSlots();
+    await page.reload();
+    assert.deepEqual(await getSlots(), saved, 'transposed slots persist');
+    await page.evaluate(() => applyTranspose(11));
+    assert.equal(await text('#toggle-transpose'), 'Transpose −1');
+    await page.evaluate((cfg) => applyConfig(cfg), embedded[0].config);
+    assert.equal(await text('#toggle-transpose'), 'Transpose', 'loading a config resets the count');
+    assert.deepEqual(await getSlots(), embedded[0].config.presets);
+
+    // Suite 4f: Save config, without and with the browser's save window
+    const sp = await context.newPage();
+    sp.on('pageerror', err => runtimeErrors.push(`pageerror (save): ${err.message}`));
+    let downloads = 0;
+    sp.on('download', () => downloads++);
+    await sp.goto(url);
+    await sp.evaluate(async () => { window.showSaveFilePicker = undefined; await loadExample(EXAMPLE_CONFIGS[2]); });
+    await openMenu(sp);
+    await sp.click('#save-config');
+    assert.equal(await sp.locator('#message-input').inputValue(), embedded[2].file.replace(/\.json$/, ''));
+    await sp.click('#message-cancel');
+    await sp.waitForTimeout(200);
+    assert.equal(downloads, 0, 'Cancel saves nothing');
+    for (const [typed, expected] of [['My song 1', 'My song 1.json'], ['a/b: c.json', 'a-b- c.json'], ['  ', 'a-b- c.json']]) {
+      await openMenu(sp);
+      await sp.click('#save-config');
+      await sp.keyboard.press('Backspace'); // the old name is selected, ready to type over
+      await sp.keyboard.type(typed);
+      const [dl] = await Promise.all([sp.waitForEvent('download'), sp.keyboard.press('Enter')]);
+      assert.equal(dl.suggestedFilename(), expected);
+      assert.deepEqual(JSON.parse(fs.readFileSync(await dl.path(), 'utf8')), await sp.evaluate(() => buildConfig()));
+      await sp.waitForFunction((n) => document.getElementById('config-name').textContent === n, expected.replace(/\.json$/, ''));
+    }
+    assert.equal(await sp.evaluate(() => activePreset), embedded[2].config.activePreset, 'digits in a name do not switch slots');
+    await openMenu(sp);
+    await sp.selectOption('#examples', '0');
+    assert.equal(await sp.locator('#message-input').isHidden(), true, 'no name box when confirming an example');
+    await sp.click('#message-cancel');
+    await sp.evaluate(() => {
+      window.showSaveFilePicker = async (o) => { window.asked = o.suggestedName; throw new DOMException('x', 'AbortError'); };
+    });
+    await openMenu(sp);
+    await sp.click('#save-config');
+    await sp.waitForFunction(() => window.asked === 'a-b- c.json');
+    assert.equal(await sp.evaluate(() => document.getElementById('message').open), false, 'save window used, not the name box');
+    await sp.close();
+
+    // Suite 4e: Note spelling
+    const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    const pitchOf = (n) => (LETTER[n[0]] + (n[1] === '♯' ? 1 : n[1] === '♭' ? 11 : 0)) % 12;
+    // One view on its own (the other slots hold C major, which has no sharps or flats)
+    const alone = (root, type) => page.evaluate(([r, t]) => {
+      const c = { root: 0, type: 'Major scale', minFret: 0, maxFret: 15 };
+      applyConfig({ version: 1, tuning: 'Standard (EADGBe)', showDegrees: false, showNames: true, activePreset: 0,
+        presets: [{ ...c, root: r, type: t }, c, c, c, c, c, c, c] });
+      return [...new Set([...document.querySelectorAll('#neck text[dominant-baseline]')].map(e => e.textContent))];
+    }, [root, type]);
+    for (const [root, type, expected] of [
+      [0, 'Major scale', 'C D E F G A B'], [2, 'Major scale', 'D E F♯ G A B C♯'],
+      [4, 'Major scale', 'E F♯ G♯ A B C♯ D♯'], [5, 'Major scale', 'F G A B♭ C D E'],
+      [10, 'Major scale', 'B♭ C D E♭ F G A'], [3, 'Major scale', 'E♭ F G A♭ B♭ C D'],
+      [8, 'Major scale', 'A♭ B♭ C D♭ E♭ F G'], [1, 'Major scale', 'D♭ E♭ F G♭ A♭ B♭ C'],
+      [6, 'Major scale', 'F♯ G♯ A♯ B C♯ D♯ E♯'], [0, 'Natural minor scale', 'C D E♭ F G A♭ B♭'],
+      [1, 'Natural minor scale', 'C♯ D♯ E F♯ G♯ A B'], [9, 'Harmonic minor scale', 'A B C D E F G♯'],
+      [0, 'Pentatonic minor', 'C E♭ F G B♭'], [9, 'Blues scale', 'A C D E♭ E G'],
+      [5, 'Lydian mode', 'F G A B C D E'], [2, 'Mixolydian mode', 'D E F♯ G A B C'],
+      [5, 'Minor triad', 'F A♭ C'], [0, 'Augmented triad', 'C E G♯'], [11, 'Dominant 7th', 'B D♯ F♯ A'],
+      [0, 'Diminished 7th', 'C E♭ G♭ A'], [3, 'Dominant 7th', 'E♭ G B♭ D♭'], [0, 'Minor 9th', 'C E♭ G B♭ D'],
+    ]) {
+      assert.deepEqual((await alone(root, type)).sort(), expected.split(' ').sort(), `spelling of ${expected[0]} ${type}`);
+    }
+    // Every type on every root: right pitches, and the slot, menu and neck agree
+    for (const type of await page.evaluate(() => Object.keys(PATTERNS).filter(k => PATTERNS[k]))) {
+      for (let root = 0; root < 12; root++) {
+        const names = await alone(root, type);
+        const want = await page.evaluate(([r, t]) => [...new Set(PATTERNS[t].map(i => (r + i) % 12))], [root, type]);
+        assert.deepEqual(names.map(pitchOf).sort(), want.sort(), `${root} ${type}: ${names}`);
+        const shown = await page.evaluate(() => document.getElementById('root').selectedOptions[0].textContent);
+        assert.ok(names.includes(shown) && pitchOf(shown) === root, `${root} ${type}: menu shows ${shown}`);
+      }
+    }
+    // The chords of a key use its own accidentals throughout
+    const diatonic = embedded.find(x => x.file === 'C-diatonic.json').config;
+    const KEYS = ['C D E F G A B C', 'D♭ E♭ F G♭ A♭ B♭ C D♭', 'D E F♯ G A B C♯ D', 'E♭ F G A♭ B♭ C D E♭',
+      'E F♯ G♯ A B C♯ D♯ E', 'F G A B♭ C D E F', 'G♭ A♭ B♭ B D♭ E♭ F G♭', 'G A B C D E F♯ G',
+      'A♭ B♭ C D♭ E♭ F G A♭', 'A B C♯ D E F♯ G♯ A', 'B♭ C D E♭ F G A B♭', 'B C♯ D♯ E F♯ G♯ A♯ B'];
+    for (let key = 0; key < 12; key++) {
+      const got = await page.evaluate(([cfg, n]) => {
+        applyConfig(cfg);
+        applyTranspose(n);
+        const names = [...document.querySelectorAll('#preset-bar .preset-text')].map(e => e.textContent.split(' ')[0]);
+        return [...names, document.getElementById('root').selectedOptions[0].textContent].join(' ');
+      }, [diatonic, key]);
+      assert.equal(got, KEYS[key]);
+    }
+    await assertInvariants(page, 'after spelling checks');
+
+    // Suite 4g: Undo and redo
+    const upContext = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+    const up = await upContext.newPage();
+    up.on('pageerror', err => runtimeErrors.push(`pageerror (undo): ${err.message}`));
+    await up.goto(url);
+    await up.evaluate(() => localStorage.clear());
+    await up.reload();
+    const state = () => up.evaluate(() => JSON.stringify([captureState().key, activePreset, document.getElementById('config-name').textContent, localStorage.getItem(PRESETS_STORAGE_KEY) ?? JSON.stringify(DEFAULT_PRESETS)]));
+    const settled = () => up.waitForFunction(() => new Promise(r => setTimeout(() => r(!loadingConfig), 20)));
+    const note = () => up.locator('#undo-note').textContent();
+    await openMenu(up);
+    assert.equal(await up.locator('#undo').isDisabled(), true);
+    assert.equal(await note(), 'Nothing to undo yet');
+    await up.keyboard.press('Escape');
+    const trail = [];
+    const step = async (label, change) => {
+      const before = await state();
+      await change();
+      await settled();
+      assert.equal(await note(), `Last change: ${label}`);
+      trail.push({ label, before, after: await state() });
+      await assertInvariants(up, `undo: ${label}`);
+    };
+    await step('slot 1 root', () => up.selectOption('#root', '3'));
+    await step('slot 1 type', () => up.selectOption('#type', 'Major scale'));
+    await up.keyboard.press('3');
+    await settled();
+    assert.equal(await note(), 'Last change: slot 1 type', 'switching slots is not a step');
+    trail.at(-1).after = null; // the slot has changed since, which Undo doesn't track
+    await step('slot 3 frets', async () => {
+      const box = await up.locator('#fret-max').boundingBox();
+      await up.mouse.move(box.x + box.width - 8, box.y + box.height / 2);
+      await up.mouse.down();
+      for (const x of [100, 200, 300]) await up.mouse.move(box.x + box.width - x, box.y + box.height / 2);
+      await up.mouse.up();
+    });
+    await step('tuning', () => up.selectOption('#tuning', 'DADGAD'));
+    await step('labels', () => up.selectOption('#labels', 'degrees'));
+    await step('strings', async () => { await up.click('#toggle-strings'); await up.locator('.string-toggle').first().click(); });
+    await step('capo', async () => { await up.click('#toggle-capo'); await up.locator('#capo-all').selectOption('2'); });
+    await step('load C-diatonic', async () => {
+      await openMenu(up);
+      await up.selectOption('#examples', { label: embedded.find(x => x.file === 'C-diatonic.json').label });
+      await up.click('#message-ok');
+    });
+    await step('transpose', async () => { await up.click('#toggle-transpose'); await up.selectOption('#transpose-to', '3'); });
+    await step('transpose', () => up.click('#transpose-shapes'));
+    await step('slot 8 type', () => up.selectOption('#type', 'Lydian mode'));
+    await step('load Cowboy-chords', async () => {
+      await openMenu(up);
+      await up.selectOption('#examples', { label: embedded.find(x => x.file === 'Cowboy-chords.json').label });
+      await up.click('#message-ok');
+    });
+    await openMenu(up);
+    for (const how of ['buttons', 'keys']) {
+      for (let i = trail.length - 1; i >= 0; i--) {
+        if (how === 'buttons') await up.click('#undo'); else await up.keyboard.press('Control+z');
+        await settled();
+        assert.equal(await state(), trail[i].before, `${how}: undo ${trail[i].label}`);
+        await assertInvariants(up, `after undoing ${trail[i].label}`);
+      }
+      assert.equal(await up.locator('#menu-panel').isVisible(), true, 'the menu stays open');
+      assert.equal(await up.locator('#undo').isDisabled(), true);
+      assert.equal(await note(), 'Nothing more to undo');
+      for (let i = 0; i < trail.length; i++) {
+        if (how === 'buttons') await up.click('#redo'); else await up.keyboard.press(i % 2 ? 'Control+y' : 'Control+Shift+z');
+        await settled();
+        if (trail[i].after) assert.equal(await state(), trail[i].after, `${how}: redo ${trail[i].label}`);
+      }
+      assert.equal(await up.locator('#redo').isDisabled(), true);
+    }
+    // Transpose still knows the original key and windows after an undo
+    await up.click('#undo');
+    await up.click('#undo');
+    await settled();
+    await up.keyboard.press('Escape');
+    await up.click('#transpose-reset');
+    assert.deepEqual(await up.evaluate(() => presets), embedded.find(x => x.file === 'C-diatonic.json').config.presets);
+    // A new change clears Redo; a saved name survives undoing an older edit
+    await settled();
+    assert.equal(await up.locator('#redo').isDisabled(), true);
+    await up.evaluate(() => { rememberFile(null, 'My song.json'); });
+    await up.keyboard.press('Control+z');
+    await settled();
+    assert.equal(await up.locator('#config-name').textContent(), 'My song');
+    // No more than 100 steps
+    await up.evaluate(() => { for (let i = 0; i < 130; i++) { presets[0].root = i % 12; recordStep(); } });
+    assert.equal(await up.evaluate(() => undoSteps.length), 100);
+    await upContext.close();
+
+    // Suite 4h: Left-handed neck
+    const lhContext = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    const lp = await lhContext.newPage();
+    lp.on('pageerror', err => runtimeErrors.push(`pageerror (left-handed): ${err.message}`));
+    await lp.goto(url);
+    await lp.evaluate((cfg) => { applyConfig(cfg); capos = [2, 2, 2, 0, 0, 0]; saveCaposToStorage(); updateCapoUI();
+      setMutedStrings([true, false, false, false, false, false]); draw(); recordStep(); }, diatonicConfig(embedded));
+    const drawing = () => lp.evaluate(() => [...document.querySelectorAll('#neck > *')].map(e => {
+      const b = e.getBBox();
+      return { tag: e.tagName, text: e.textContent, mid: b.x + b.width / 2, y: b.y, width: b.width, flipped: e.hasAttribute('transform') };
+    }));
+    const handle = (id) => lp.evaluate((id) => { // where the slider's handle is, from its value and direction
+      const r = document.getElementById(id).getBoundingClientRect(), v = document.getElementById(id).value / 15;
+      return { x: r.left + 8 + (document.getElementById('neck-stage').classList.contains('left-handed') ? 1 - v : v) * (r.width - 16), y: r.top + r.height / 2 };
+    }, id);
+    const fretX = (f) => lp.evaluate((f) => { // the middle of a fret on screen, from its number under the neck
+      const r = [...document.querySelectorAll('#neck .fret-number')].find(t => t.textContent === String(f)).getBoundingClientRect();
+      return r.left + r.width / 2;
+    }, f);
+    const muteByName = async () => { // click the B string's name beside the nut, then click it back on
+      const label = await lp.evaluate(() => {
+        const r = [...document.querySelectorAll('#neck text')].find(t => t.textContent === 'B' && !t.hasAttribute('dominant-baseline')).getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await lp.mouse.click(label.x, label.y);
+      assert.equal(await lp.evaluate(() => mutedStrings[4]), true, 'clicking a string name mutes it');
+      await lp.mouse.click(label.x, label.y);
+      assert.equal(await lp.evaluate(() => mutedStrings[4]), false, 'clicking it again unmutes it');
+      await lp.waitForTimeout(30);
+    };
+    await muteByName();
+    const righty = await drawing();
+    const config0 = await lp.evaluate(() => JSON.stringify(buildConfig()));
+    const undo0 = await lp.evaluate(() => undoSteps.length);
+    await openMenu(lp);
+    await lp.click('#left-handed');
+    assert.equal(await lp.locator('#menu-panel').isVisible(), true);
+    assert.equal(await lp.locator('#left-handed').getAttribute('aria-pressed'), 'true');
+    await assertInvariants(lp, 'left-handed');
+    const lefty = await drawing();
+    assert.equal(lefty.length, righty.length);
+    lefty.forEach((e, i) => {
+      const r = righty[i];
+      assert.ok(e.tag === r.tag && e.text === r.text && !e.flipped && Math.abs(e.y - r.y) < 0.01 &&
+        Math.abs(e.width - r.width) < 0.01 && Math.abs(e.mid + r.mid - 856) < 1, `mirror of ${JSON.stringify(r)} is ${JSON.stringify(e)}`);
+    });
+    assert.equal(await lp.evaluate(() => JSON.stringify(buildConfig())), config0, 'not part of a config');
+    await lp.waitForTimeout(30);
+    assert.equal(await lp.evaluate(() => undoSteps.length), undo0, 'not an undo step');
+    await lp.keyboard.press('Escape');
+    await muteByName();
+    // The handles sit over their frets, and drag and step the way they look
+    for (const [id, f] of [['fret-min', 4], ['fret-max', 9]]) {
+      assert.ok(Math.abs((await handle(id)).x - await fretX(f)) < 1.5, `${id} is over fret ${f}`);
+    }
+    let at = await handle('fret-max');
+    await lp.mouse.move(at.x, at.y);
+    await lp.mouse.down();
+    await lp.mouse.move(await fretX(12), at.y, { steps: 5 });
+    await lp.mouse.up();
+    assert.equal(await lp.locator('#region-label').textContent(), 'Frets 4–12');
+    at = await handle('fret-min');
+    await lp.mouse.move(at.x, at.y);
+    await lp.mouse.down();
+    await lp.mouse.move(await fretX(2), at.y, { steps: 5 });
+    await lp.mouse.up();
+    assert.equal(await lp.locator('#region-label').textContent(), 'Frets 2–12');
+    await lp.focus('#fret-min');
+    await lp.keyboard.press('ArrowLeft');
+    assert.equal(await lp.locator('#region-label').textContent(), 'Frets 3–12', 'left arrow moves the handle left');
+    const fill = await lp.evaluate(() => { const r = document.getElementById('region-range').getBoundingClientRect(); return [r.left, r.right]; });
+    assert.ok(Math.abs(fill[0] - await fretX(12)) < 1.5 && Math.abs(fill[1] - await fretX(3)) < 1.5, 'the bar joins the handles');
+    await lp.reload();
+    assert.equal(await lp.evaluate(() => leftHanded), true, 'remembered');
+    await assertInvariants(lp, 'left-handed after a reload');
+    await openMenu(lp);
+    await lp.click('#left-handed');
+    await assertInvariants(lp, 'right-handed again');
+    await lhContext.close();
+
+    // Suite 4i: Play view
+    const pvContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await pvContext.addInitScript(() => { // stand in for the screen lock, which headless browsers refuse
+      window.locks = 0;
+      Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => {
+        window.locks++;
+        return { released: false, async release() { if (!this.released) { this.released = true; window.locks--; } } };
+      } } });
+    });
+    const pv = await pvContext.newPage();
+    pv.on('pageerror', err => runtimeErrors.push(`pageerror (play view): ${err.message}`));
+    await pv.goto(url);
+    await pv.evaluate((cfg) => { applyConfig(cfg); recordStep(); }, diatonicConfig(embedded));
+    await pv.selectOption('#labels', 'names');
+    const pvSetup = () => pv.evaluate(() => captureState().key);
+    const pvSetup0 = await pvSetup();
+    const neckWidth = () => pv.evaluate(() => document.getElementById('neck').getBoundingClientRect().width);
+    const editWidth = await neckWidth();
+    await pv.click('#play-button');
+    const visible = await pv.evaluate(() => [...document.querySelectorAll('button, select, input, h1, footer, label')].filter(e => e.offsetParent).map(e => e.id || e.className));
+    assert.deepEqual(visible, ['play-load', 'edit-button', ...Array.from({ length: 8 }, (_, i) => i === 7 ? 'preset-btn active' : 'preset-btn')]);
+    assert.ok(await neckWidth() > editWidth * 1.2, 'the neck is larger on a computer');
+    assert.equal(await pv.evaluate(() => window.locks), 1, 'the screen stays on');
+    await pv.locator('#preset-bar .preset-btn').nth(1).click();
+    assert.deepEqual(await pv.evaluate(() => [activePreset, document.querySelector('.preset-btn.active .preset-text').innerText.replace(/\s+/g, ' ')]), [1, 'D Minor triad']);
+    await pv.keyboard.press('5');
+    assert.equal(await pv.evaluate(() => activePreset), 4);
+    assert.ok((await pv.evaluate(() => [...document.querySelectorAll('#neck circle[r="14"]')].length)) > 0);
+    const eName = await pv.evaluate(() => { const r = [...document.querySelectorAll('#neck text')].find(t => t.textContent === 'E').getBoundingClientRect(); return [r.left + 3, r.top + 6]; });
+    await pv.mouse.click(...eName);
+    await pv.keyboard.press('Control+z');
+    assert.equal(await pvSetup(), pvSetup0, 'nothing changes the setup');
+    // Load in Play view: every example and a file, each undone
+    const pvSeen = () => pv.evaluate(() => JSON.stringify([captureState().key, activePreset, document.getElementById('play-status').textContent]));
+    const pvReady = () => pv.waitForFunction(() => new Promise(r => setTimeout(() => r(!loadingConfig), 20)));
+    const pvSeen0 = await pvSeen();
+    await pv.click('#play-load');
+    await pv.keyboard.press('Escape');
+    assert.equal(await pv.locator('#play-load-panel').isHidden(), true, 'Escape closes the list');
+    await pv.click('#play-load');
+    await pv.mouse.click(300, 700);
+    assert.equal(await pv.locator('#play-load-panel').isHidden(), true, 'a click elsewhere closes the list');
+    for (const ex of embedded) {
+      await pv.click('#play-load');
+      await pv.locator('#play-load-panel button', { hasText: ex.label }).click();
+      await pvReady();
+      assert.deepEqual(await pv.evaluate(() => presets), ex.config.presets, ex.label);
+      assert.ok((await pv.locator('#play-status').textContent()).startsWith(ex.file.replace(/\.json$/, '')));
+      assert.equal(await pv.locator('.preset-btn').count(), 8, 'still in Play view');
+      if (await pv.locator('#play-undo').isVisible()) await pv.click('#play-undo');
+      await pvReady();
+      assert.equal(await pvSeen(), pvSeen0, `${ex.label}: Undo load`);
+      assert.equal(await pv.locator('#play-undo').isHidden(), true);
+    }
+    const lesson = JSON.stringify(embedded.find(x => x.file === 'Keith-open-G.json').config);
+    for (const how of ['window', 'fallback']) {
+      await pv.evaluate(([how, text]) => {
+        window.showOpenFilePicker = how === 'window' ? async () => [{ getFile: async () => new File([text], 'Lesson 4.json') }] : undefined;
+      }, [how, lesson]);
+      await pv.click('#play-load');
+      if (how === 'window') {
+        // (a stand-in for a file handle can't be stored, which the app ignores)
+        await pv.click('#play-load-file');
+      } else {
+        const [chooser] = await Promise.all([pv.waitForEvent('filechooser'), pv.click('#play-load-file')]);
+        await chooser.setFiles({ name: 'Lesson 4.json', mimeType: 'application/json', buffer: Buffer.from(lesson) });
+      }
+      await pv.waitForFunction(() => document.getElementById('play-status').textContent === 'Lesson 4 · Open G (DGDGBd) · 1 string off');
+      await pv.click('#play-undo');
+      await pvReady();
+      assert.equal(await pvSeen(), pvSeen0, `Undo load of a file (${how})`);
+    }
+    await pv.click('#play-load');
+    const [badChooser] = await Promise.all([pv.waitForEvent('filechooser'), pv.click('#play-load-file')]);
+    await badChooser.setFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('oops') });
+    await pv.locator('#message-text', { hasText: 'Could not load configuration' }).waitFor();
+    await pv.click('#message-ok');
+    await pvReady();
+    assert.equal(await pvSeen(), pvSeen0, 'a bad file changes nothing');
+    assert.equal(await pv.locator('#play-undo').isHidden(), true);
+    await pv.reload();
+    assert.equal(await pv.evaluate(() => document.documentElement.classList.contains('play')), true, 'remembered');
+    assert.equal(await pv.evaluate(() => window.locks), 1);
+    await pv.click('#edit-button');
+    assert.equal(await pv.locator('#tuning').isVisible(), true);
+    assert.equal(await pv.evaluate(() => window.locks), 0, 'the screen may go dark again');
+    assert.equal(await neckWidth(), editWidth);
+    await assertInvariants(pv, 'after Play view');
+    await pv.reload();
+    assert.equal(await pv.locator('#play-button').isVisible(), true);
+    // Hidden settings that change the neck are mentioned
+    for (const [change, expected] of [
+      [{}, ''], [{ capos: [2, 2, 2, 2, 2, 2] }, 'Capo 2'], [{ capos: [0, 2, 2, 2, 0, 0] }, 'Partial capo'],
+      [{ capos: [0, 3, 3, 3, 3, 3], mutedStrings: [true, false, false, false, false, false] }, 'Capo 3 · 1 string off'],
+      [{ tuning: 'DADGAD', mutedStrings: [true, true, false, false, false, false] }, 'DADGAD · 2 strings off'],
+      [{ tuning: 'Custom…', customTuning: [2, 9, 2, 7, 11, 4] }, 'Tuning D A D G B e'],
+    ]) {
+      await pv.evaluate(([cfg, c]) => applyConfig({ ...cfg, ...c }), [diatonicConfig(embedded), change]);
+      await pv.click('#play-button');
+      assert.equal(await pv.locator('#play-status').textContent(), expected);
+      await pv.click('#edit-button');
+    }
+    await pvContext.close();
+    // On phones held sideways everything fits, with no scrolling either way
+    for (const [w, h] of [[844, 390], [740, 360], [667, 375]]) {
+      const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+      const p = await c.newPage();
+      await p.goto(url);
+      await p.evaluate((cfg) => applyConfig(cfg), diatonicConfig(embedded));
+      await p.click('#play-button');
+      const m = await p.evaluate(() => {
+        const sc = document.querySelector('.neck-scroll'), n = document.getElementById('neck').getBoundingClientRect();
+        return { side: sc.scrollWidth - sc.clientWidth, pageW: document.documentElement.scrollWidth, bottom: n.bottom,
+          rows: new Set([...document.querySelectorAll('.preset-btn')].map(b => b.offsetTop)).size,
+          cut: [...document.querySelectorAll('.preset-btn')].filter(b => b.scrollWidth > b.clientWidth + 1).length };
+      });
+      assert.ok(m.side <= 1 && m.pageW === w && m.bottom <= h && m.rows === 1 && m.cut === 0, `Play view at ${w}x${h}: ${JSON.stringify(m)}`);
+      await checkReadable(p, `Play view at ${w}x${h}`);
+      await p.click('#play-load');
+      await checkReadable(p, `Load list at ${w}x${h}`);
+      const list = await p.locator('#play-load-panel').boundingBox();
+      assert.ok(list.x >= 0 && list.x + list.width <= w && list.y + list.height <= h, `Load list at ${w}x${h}: ${JSON.stringify(list)}`);
+      await p.locator('#play-load-panel button').last().click(); // reached by scrolling the list
+      await p.locator('#play-undo').waitFor();
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w);
+      await c.close();
+    }
+
+    // Suite 4j: A lesson from a teacher: load it, choose Play view, and it's all there next time
+    for (const ex of embedded) {
+      const lc = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+      const st = await lc.newPage();
+      st.on('pageerror', err => runtimeErrors.push(`pageerror (lesson ${ex.file}): ${err.message}`));
+      await st.goto(url);
+      await st.selectOption('#labels', 'names');
+      await openMenu(st);
+      await st.setInputFiles('#config-file', { name: 'Lesson 3.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(ex.config)) });
+      await st.waitForFunction(() => document.getElementById('config-name').textContent === 'Lesson 3');
+      await st.click('#play-button');
+      const seen = () => st.evaluate(() => JSON.stringify([buildConfig(), document.getElementById('play-status').textContent,
+        document.documentElement.classList.contains('play'), document.getElementById('labels').value, document.getElementById('neck').innerHTML]));
+      const before = await seen();
+      await st.waitForTimeout(150); // let the browser store it
+      await st.reload();
+      assert.equal(await seen(), before, `${ex.file}: the same lesson after reopening`);
+      await st.click('#edit-button');
+      await assertInvariants(st, `lesson ${ex.file}`);
+      await lc.close();
+    }
 
     // Suite 5: Seeded Random-Walk Fuzzing (150 transitions)
     const rand = makePrng(20261206);
     const allPatternKeys = Object.keys(PATTERNS_FOR_FUZZ());
     const allTuningKeys = ['Standard (EADGBe)', 'Drop D (DADGBe)', 'DADGAD', 'Custom…'];
 
+    const setupKey = () => page.evaluate(() => { recordStep(); return captureState().key; });
+    await page.evaluate(() => { undoSteps = []; redoSteps = []; });
+    const keys = [await setupKey()];
     for (let step = 0; step < 150; step++) {
-      const action = Math.floor(rand() * 11);
+      if (step === 75) await page.evaluate(() => document.getElementById('left-handed').click());
+      const action = Math.floor(rand() * 12);
       if (action === 0) {
         await page.selectOption('#root', `${Math.floor(rand() * 12)}`);
       } else if (action === 1) {
@@ -552,9 +1120,20 @@ async function runTests() {
         const slot = Math.floor(rand() * 7);
         await page.locator('#preset-bar .preset-btn').nth(slot).click();
       } else if (action === 7) {
-        await page.click('#toggle-degrees');
+        await page.selectOption('#labels', ['both', 'degrees', 'names', 'none'][Math.floor(rand() * 4)]);
       } else if (action === 8) {
-        await page.click('#toggle-names');
+        await page.selectOption('#labels', rand() < 0.5 ? 'both' : 'names');
+      } else if (action === 11) {
+        const n = Math.floor(rand() * 12);
+        const shapes = rand() < 0.5;
+        const prev = await getSlots();
+        await page.evaluate(([k, sh]) => applyTranspose(mod12(transposeOffset + k), sh), [n, shapes]);
+        const next = await getSlots();
+        next.forEach((p, i) => {
+          assert.equal(p.root, (prev[i].root + n) % 12, `fuzz step ${step} transpose ${n}`);
+          assert.equal(p.maxFret - p.minFret, prev[i].maxFret - prev[i].minFret, `fuzz step ${step} window width`);
+          assert.ok(p.minFret >= 0 && p.maxFret <= 15, `fuzz step ${step} window on the neck`);
+        });
       } else if (action === 10) {
         const randMuted = Array.from({ length: 6 }, () => rand() < 0.3);
         await page.evaluate((arr) => setMutedStrings(arr), randMuted);
@@ -568,6 +1147,68 @@ async function runTests() {
         }, randCapos);
       }
       await assertInvariants(page, `fuzz step ${step}`);
+      const k = await setupKey();
+      if (k !== keys.at(-1)) keys.push(k);
+    }
+    // Undo the whole walk (up to the limit), then redo it
+    const steps = await page.evaluate(() => undoSteps.length);
+    assert.equal(steps, Math.min(100, keys.length - 1), 'one undo step per change');
+    for (let i = 1; i <= steps; i++) {
+      await page.evaluate(() => undo());
+      assert.equal(await setupKey(), keys.at(-1 - i), `undo ${i} of ${steps}`);
+      await assertInvariants(page, `undo ${i} of ${steps}`);
+    }
+    for (let i = steps - 1; i >= 0; i--) {
+      await page.evaluate(() => redo());
+      assert.equal(await setupKey(), keys.at(-1 - i), `redo, ${i} left`);
+    }
+
+    // Suite 5b: Resizing the window, with visible scroll bars: no "ResizeObserver loop"
+    // errors, and the neck settles instead of flickering between two sizes
+    const barBrowser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    try {
+      const rp = await barBrowser.newPage();
+      await rp.goto(url);
+      await rp.evaluate(() => {
+        window.resizeErrors = [];
+        window.addEventListener('error', e => window.resizeErrors.push(e.message));
+        window.neckResizes = 0;
+        new MutationObserver(m => { window.neckResizes += m.length; })
+          .observe(document.getElementById('neck-stage'), { attributes: true, attributeFilter: ['style'] });
+      });
+      for (let w = 960; w >= 700; w -= 20) {
+        for (let h = 660; h <= 720; h += 10) {
+          await rp.setViewportSize({ width: w, height: h });
+          await rp.waitForTimeout(50);
+          await rp.evaluate(() => { window.neckResizes = 0; });
+          await rp.waitForTimeout(60);
+          assert.equal(await rp.evaluate(() => window.neckResizes), 0, `${w}x${h}: the neck keeps resizing`);
+          assert.ok(await rp.evaluate(() => {
+            const sc = document.querySelector('.neck-scroll');
+            return sc.scrollWidth <= sc.clientWidth + 1 || document.getElementById('neck-stage').style.zoom === '';
+          }), `${w}x${h}: the neck fits`);
+        }
+      }
+      assert.deepEqual(await rp.evaluate(() => window.resizeErrors), []);
+    } finally { await barBrowser.close(); }
+
+    // Suite 5c: At any width, the Menu shares the first row with the tuning and its panel stays on screen
+    for (const touch of [false, true]) {
+      const c = await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: touch, isMobile: touch });
+      const p = await c.newPage();
+      await p.goto(url);
+      await p.evaluate((cfg) => { applyConfig(cfg); applyTranspose(3); }, diatonicConfig(embedded));
+      await openMenu(p);
+      for (const w of [360, 390, 430, 600, 700, 768, 820, 844, 900, 932, 961, 980, 1024, 1200]) {
+        await p.setViewportSize({ width: w, height: 800 });
+        const m = await p.evaluate(() => {
+          const r = (id) => document.getElementById(id).getBoundingClientRect();
+          return { left: r('menu-panel').left, right: r('menu-panel').right, sameRow: r('menu-button').top < r('tuning').bottom,
+            pageW: document.documentElement.scrollWidth, w: document.documentElement.clientWidth };
+        });
+        assert.ok(m.left >= 0 && m.right <= m.w && m.sameRow && m.pageW <= m.w, `menu at ${w}px${touch ? ', touch' : ''}: ${JSON.stringify(m)}`);
+      }
+      await c.close();
     }
 
     // Suite 6: Phone layouts (portrait and landscape)
@@ -587,8 +1228,23 @@ async function runTests() {
       });
       assert.equal(m.docW, m.innerW, `${label}: page is wider than the screen`);
       if (label === 'landscape') assert.ok(m.fits && m.zoom < 1, `${label}: whole neck should fit, scaled (zoom ${m.zoom})`);
-      else assert.equal(m.zoom, 0.8, `${label}: neck should scale to the minimum and scroll`);
+      else assert.equal(m.zoom, 1, `${label}: neck should scroll at full size`);
       if (label === 'portrait') assert.ok(m.typeW > 120, `${label}: Type menu too narrow (${m.typeW}px)`);
+      await checkReadable(pp, label);
+      await pp.click('#menu-button');
+      await checkReadable(pp, `${label}, menu open`);
+      const box = await pp.locator('#menu-panel').boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= w, `${label}: menu past the edge of the screen`);
+      await pp.keyboard.press('Escape');
+      await pp.click('#toggle-transpose');
+      await pp.evaluate((cfg) => applyConfig(cfg), embedded.find(x => x.file === 'Cowboy-chords.json').config);
+      await pp.selectOption('#transpose-to', '10');
+      await pp.click('#transpose-shapes');
+      await checkReadable(pp, `${label}, Transpose open`);
+      const cut = await pp.evaluate((w) => [...document.querySelectorAll('.controls button, .controls select, #transpose-panel button, #transpose-panel select')]
+        .filter(e => e.offsetParent && e.getBoundingClientRect().right > w).map(e => e.id), w);
+      assert.deepEqual(cut, [], `${label}: controls past the edge of the screen`);
+      await pp.click('#transpose-done');
       // A window at the high end of the neck is scrolled into view, with both handles visible
       await pp.evaluate(() => { minFret = 11; maxFret = 14; saveActiveSlot(); applyPreset(activePreset); });
       const vis = await pp.evaluate(() => {
@@ -601,15 +1257,97 @@ async function runTests() {
         return { left: sc.left, right: sc.right, a: thumbX(minFret), b: thumbX(maxFret) };
       });
       assert.ok(vis.a >= vis.left && vis.b <= vis.right, `${label}: fret window handles not in view ${JSON.stringify(vis)}`);
+      await pp.click('#play-button');
+      await checkReadable(pp, `${label}, Play view`);
+      assert.equal(await pp.evaluate(() => document.documentElement.scrollWidth), w, `${label}: Play view is wider than the screen`);
+      await pp.click('#play-load');
+      const list = await pp.locator('#play-load-panel').boundingBox();
+      assert.ok(list.x >= 0 && list.x + list.width <= w, `${label}: Load list past the edge`);
+      await pp.locator('#play-load-panel button', { hasText: 'Keith' }).click();
+      await pp.locator('#play-undo').waitFor();
+      await checkReadable(pp, `${label}, after loading in Play view`);
+      assert.equal(await pp.evaluate(() => document.documentElement.scrollWidth), w, `${label}: Undo load fits`);
+      assert.ok(await pp.evaluate(() => { const e = document.getElementById('play-status'); return e.textContent.includes('Open G') && e.scrollHeight <= e.clientHeight + 1; }), `${label}: the tuning isn't cut off`);
+      await pp.click('#play-undo');
+      await pp.click('#edit-button');
+      // Left-handed: windows at both ends of the neck are scrolled into view
+      await openMenu(pp);
+      await pp.click('#left-handed');
+      await checkReadable(pp, `${label}, left-handed`);
+      await pp.keyboard.press('Escape');
+      for (const [lo, hi] of [[11, 14], [0, 3], [5, 9]]) {
+        const seen = await pp.evaluate(([lo, hi]) => {
+          minFret = lo; maxFret = hi; saveActiveSlot(); applyPreset(activePreset);
+          const sc = document.querySelector('.neck-scroll').getBoundingClientRect();
+          return [...document.querySelectorAll('#neck .fret-number')].filter(t => +t.textContent >= lo && +t.textContent <= hi)
+            .every(t => { const r = t.getBoundingClientRect(); return r.left >= sc.left && r.right <= sc.right; });
+        }, [lo, hi]);
+        assert.ok(seen, `${label}, left-handed: frets ${lo}–${hi} in view`);
+        await assertInvariants(pp, `${label}, left-handed ${lo}–${hi}`);
+      }
       await phone.close();
     }
 
     assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
-    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, 150-step random-walk fuzzing, and phone layouts.');
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, transpose, saving, note spelling, undo, left-handed neck, Play view, lessons, 150-step random-walk fuzzing, window resizing, and phone layouts.');
   } finally {
     await browser.close();
     server.close();
   }
+}
+
+// Touch targets of at least 44px, text contrast of at least 4.5:1 in both themes
+// (WCAG AA), and note labels that fit inside their dots at a readable size.
+async function checkReadable(p, label) {
+  for (const theme of ['light', 'dark']) {
+    await p.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await p.waitForTimeout(250); // buttons fade between colors
+    const problems = await p.evaluate(() => {
+      const rgba = (s) => { const m = s.match(/[\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; };
+      const over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3]));
+      const lum = (c) => c.map(x => x / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const backdrop = (e) => {
+        const layers = [];
+        for (; e; e = e.parentElement) { layers.push(rgba(getComputedStyle(e).backgroundColor)); if (layers.at(-1)[3] === 1) break; }
+        return layers.reverse().reduce((b, c) => over(c, b), [255, 255, 255]);
+      };
+      const out = [];
+      document.querySelectorAll('button, select').forEach(e => {
+        if (e.offsetParent && e.getBoundingClientRect().height < 43.9) out.push(`${e.id || e.textContent}: ${e.getBoundingClientRect().height}px tall`);
+      });
+      document.querySelectorAll('.card *, h1, footer').forEach(e => {
+        if (!e.offsetParent || e.matches('option, :disabled') || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+        const bg = backdrop(e), c = contrast(over(rgba(getComputedStyle(e).color), bg), bg);
+        if (c < 4.5) out.push(`"${e.textContent.trim().slice(0, 30)}": contrast ${c.toFixed(2)}`);
+      });
+      const neckBg = backdrop(document.querySelector('.card'));
+      document.querySelectorAll('#neck .fret-number').forEach(e => {
+        const c = contrast(rgba(getComputedStyle(e).fill).slice(0, 3), neckBg);
+        if (c < 4.5) out.push(`fret number: contrast ${c.toFixed(2)}`);
+      });
+      document.querySelectorAll('#neck text[dominant-baseline]').forEach(e => {
+        const size = +e.getAttribute('font-size');
+        const room = 2 * Math.sqrt(14 ** 2 - (size * 0.36) ** 2);
+        if (e.getComputedTextLength() > room) out.push(`${e.textContent}: ${e.getComputedTextLength().toFixed(1)} wide, room for ${room.toFixed(1)}`);
+        const dot = e.previousElementSibling;
+        const c = contrast(rgba(getComputedStyle(e).fill).slice(0, 3), rgba(getComputedStyle(dot).fill).slice(0, 3));
+        if (dot.tagName === 'circle' && c < 4.5) out.push(`${e.textContent}: contrast ${c.toFixed(2)} on its dot`);
+      });
+      return [...new Set(out)];
+    });
+    assert.deepEqual(problems, [], `${label}, ${theme}`);
+  }
+  await p.emulateMedia({ colorScheme: null, reducedMotion: null });
+}
+
+async function openMenu(p) {
+  if (await p.locator('#menu-panel').isHidden()) await p.locator('#menu-button').click();
+}
+
+function diatonicConfig(examples) {
+  return examples.find(x => x.file === 'C-diatonic.json').config;
 }
 
 function PATTERNS_FOR_FUZZ() {

@@ -40,7 +40,7 @@
     --border2: rgba(0,0,0,0.22);
     --text: #1a1a18;
     --text2: #5f5e5a;
-    --text3: #8a8980;
+    --text3: #6b6a63;
     --radius: 8px;
     --root-fill: #005AB5;
     --root-stroke: #003F7F;
@@ -68,7 +68,7 @@
       --border2: rgba(255,255,255,0.2);
       --text: #e8e7e2;
       --text2: #a0a09a;
-      --text3: #6a6a64;
+      --text3: #9a9a93;
       --root-fill: #005AB5;
       --root-stroke: #378ADD;
       --root-text: #E6F1FB;
@@ -91,7 +91,7 @@
     --border2: rgba(255,255,255,0.2);
     --text: #e8e7e2;
     --text2: #a0a09a;
-    --text3: #6a6a64;
+    --text3: #9a9a93;
     --root-fill: #005AB5;
     --root-stroke: #378ADD;
     --root-text: #E6F1FB;
@@ -104,6 +104,10 @@
     --inlay-fill: #d6d3c9;
     --inlay-stroke: #9a978d;
   }
+
+  /* Keep room for the page's scroll bar. Otherwise, at some window sizes, resizing the
+     neck makes the bar come and go, which resizes the neck again, without end. */
+  html { scrollbar-gutter: stable; background: var(--bg); }
 
   body {
     background: var(--bg);
@@ -217,7 +221,7 @@
   select:focus { outline: 2px solid var(--root-fill); outline-offset: 1px; }
 
   button {
-    font-size: 12px;
+    font-size: 13px;
     padding: 6px 12px;
     border-radius: var(--radius);
     border: 0.5px solid var(--border2);
@@ -234,7 +238,104 @@
     border-color: var(--root-stroke);
   }
 
-  button:hover:not(.active) { background: var(--border); }
+  /* Only with a mouse: touch screens keep the last tapped button "hovered" */
+  @media (hover: hover) {
+    button:hover:not(.active) { background: var(--border); color: var(--text); }
+  }
+  .transpose-panel button:disabled { opacity: 0.5; cursor: default; }
+  .transpose-panel .control-group[hidden], .transpose-note[hidden] { display: none; }
+  .transpose-key { font-size: 13px; }
+  .transpose-note { flex-basis: 100%; font-size: 12px; color: var(--text2); }
+  .toolbar, .transpose-panel .control-group { flex-wrap: wrap; }
+  .toolbar button { white-space: nowrap; }
+
+  .menu { position: relative; }
+  #menu-button::before { content: '☰'; margin-right: 6px; }
+  #menu-button[aria-expanded="true"] { background: var(--border); color: var(--text); }
+  .menu-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border: 0.5px solid var(--border2);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  }
+  .menu-panel[hidden] { display: none; }
+  .menu-panel > button, .menu-panel > select { width: 100%; font-size: 14px; padding: 9px 12px; text-align: left; color: var(--text2); font-weight: 500; }
+  .menu-row { display: flex; gap: 6px; }
+  .menu-row button { flex: 1; font-size: 14px; padding: 9px 12px; }
+  .menu-note { font-size: 12px; color: var(--text2); }
+  .menu-panel button:disabled { opacity: 0.5; cursor: default; }
+  .menu-panel hr { border: 0; border-top: 0.5px solid var(--border2); margin: 4px 0; }
+  .menu-panel .theme-switch { margin: 0; }
+  .menu-panel .theme-switch button { flex: 1; padding: 9px 0; }
+  /* Narrow screens: Menu shares the first row with the tuning, and the buttons go below. */
+  @media (max-width: 960px) {
+    .main-controls .menu { margin-left: auto; }
+    .main-controls .toolbar { order: 1; width: 100%; }
+  }
+
+  /* Play view: just the slots and the neck, as large as fits. */
+  .play-bar { display: none; }
+  .play .play-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .play-actions { display: flex; gap: 6px; flex: none; }
+  #play-load-panel { width: 280px; max-height: calc(100vh - 76px); overflow-y: auto; }
+  #play-load-panel button { flex: none; }
+  #play-load[aria-expanded="true"] { background: var(--border); color: var(--text); }
+  .play-status { font-size: 14px; line-height: 1.25; color: var(--text2); min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  @media (max-width: 640px) { .play-status { font-size: 12px; } .play-bar button { padding-left: 10px; padding-right: 10px; } }
+  .play h1, .play footer, .play .controls, .play .capo-panel, .play .preset-hint, .play .region-bar,
+  .play .region-slider-wrap, .play .divider, .play .legend { display: none; }
+  .play body { padding: 8px; }
+  .play .card { max-width: 1420px; padding: 8px 12px; }
+  .play .preset-wrap { margin-bottom: 4px; }
+  .play .preset-bar { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+  .play .preset-btn { gap: 6px; padding: 5px 7px; min-height: 48px; }
+  .play .preset-text { display: flex; flex-direction: column; white-space: normal; min-width: 0; font-size: 12px; line-height: 1.15; }
+  .play .preset-root { font-size: 18px; font-weight: 600; color: var(--text); }
+  .play .preset-btn.active .preset-root { color: var(--root-text); }
+  .play .preset-fret-tag, .play .string-hit { display: none; }
+  .play .neck-stage { margin: 0 auto; }
+  @media (max-width: 640px) and (orientation: portrait) {
+    .play .preset-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .play .preset-btn { min-height: 64px; }
+  }
+  @media (pointer: coarse) {
+    .play .preset-key { display: none; }
+  }
+
+  .message {
+    margin: auto;
+    width: min(380px, calc(100vw - 32px));
+    padding: 1.25rem;
+    border: 0.5px solid var(--border2);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  }
+  .message::backdrop { background: rgba(0,0,0,0.4); }
+  .message p { font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+  .message input {
+    width: 100%;
+    margin-top: 0.75rem;
+    padding: 8px 10px;
+    font-size: 16px; /* smaller text makes iPhones zoom in */
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .message input[hidden] { display: none; }
+  .message-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1rem; }
+  .message-actions button { font-size: 14px; padding: 8px 16px; }
 
   .neck-scroll { overflow-x: auto; padding-bottom: 4px; }
   /* The slider and the neck scale together (CSS zoom) so the handles stay over their frets. */
@@ -274,6 +375,10 @@
     display: flex;
     align-items: center;
   }
+
+  /* Left-handed: the neck is mirrored, so fret 0 is on the right */
+  .left-handed .region-slider-wrap { margin-left: 75px; }
+  .left-handed .region-slider { direction: rtl; }
 
   .region-track {
     position: absolute;
@@ -367,11 +472,11 @@
     font-size: 11px;
     font-weight: 600;
     background: var(--border);
-    color: var(--text2);
+    color: var(--text);
   }
 
   .preset-btn.active .preset-key {
-    background: rgba(255,255,255,0.22);
+    background: rgba(0,0,0,0.25);
     color: var(--root-text);
   }
 
@@ -379,14 +484,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .preset-fret-tag {
     margin-left: auto;
     flex-shrink: 0;
-    font-size: 10px;
-    opacity: 0.75;
+    font-size: 11px;
   }
 
   .preset-edit {
@@ -401,7 +505,7 @@
   }
 
   .preset-edit .preset-key {
-    background: rgba(255,255,255,0.22);
+    background: rgba(0,0,0,0.25);
     color: var(--root-text);
   }
 
@@ -432,7 +536,7 @@
 
   .preset-hint {
     margin-top: 5px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text3);
   }
 
@@ -442,15 +546,6 @@
     margin-top: 1rem;
     flex-wrap: wrap;
     align-items: center;
-  }
-
-  .config-actions {
-    margin-left: auto;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
   }
 
   .theme-switch {
@@ -471,19 +566,11 @@
   }
   .license-note a { color: inherit; }
 
-  #examples {
-    width: 112px;
-    font-size: 12px;
-    padding: 6px 28px 6px 12px;
-    color: var(--text2);
-    font-weight: 500;
-  }
-
   .config-name {
     font-size: 12px;
     color: var(--text);
     font-style: italic;
-    margin-right: 2px;
+    margin-left: auto;
     max-width: 170px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -514,6 +601,29 @@
     margin: 1rem 0;
   }
 
+  /* Narrow screens: less empty space around the edges, more for the neck. */
+  @media (max-width: 640px) {
+    body { padding: 0.75rem 0.5rem; }
+    h1 { font-size: 1.1rem; margin-bottom: 0.75rem; }
+    .card { padding: 0.75rem; }
+    .main-controls { gap: 8px; }
+    .main-controls > .control-group:first-child { flex: 1 1 0; min-width: 0; }
+    #tuning { min-width: 0; text-overflow: ellipsis; }
+  }
+
+  /* Touch screens: controls big enough for a finger (44px, as Apple recommends). */
+  @media (pointer: coarse) {
+    button, select, .capo-str-item select, #capo-all { min-height: 44px; font-size: 14px; }
+    .string-toggle { min-width: 44px; }
+    .preset-edit select { font-size: 14px; }
+    .menu-panel > button, .menu-panel > select { font-size: 15px; }
+    .region-slider-wrap, .region-slider { height: 36px; }
+    /* The handles' travel must stay 750px, so the slider grows with them */
+    .region-slider { left: -6px; width: calc(100% + 12px); }
+    .region-slider::-webkit-slider-thumb { width: 28px; height: 28px; border-width: 3px; }
+    .region-slider::-moz-range-thumb { width: 28px; height: 28px; border-width: 3px; }
+  }
+
   footer {
     margin-top: 1.5rem;
     font-size: 11px;
@@ -537,18 +647,84 @@ if (location.hostname === 'boomrbenz.github.io') {
 <h1>Guitar Neck Visualization</h1>
 
 <div class="card">
-  <div class="controls">
+  <div id="play-bar" class="play-bar">
+    <span id="play-status" class="play-status"></span>
+    <div class="play-actions">
+      <button id="play-undo" title="Go back to what was loaded before" hidden>Undo load</button>
+      <div id="play-load-menu" class="menu">
+        <button id="play-load" aria-expanded="false" aria-controls="play-load-panel" title="Load a config or an example">Load</button>
+        <div id="play-load-panel" class="menu-panel" hidden>
+          <button id="play-load-file">Choose a file…</button>
+          <hr>
+          <div class="menu-note">Examples</div>
+        </div>
+      </div>
+      <button id="edit-button" title="Back to all the controls">Edit</button>
+    </div>
+  </div>
+
+  <div class="controls main-controls">
     <div class="control-group">
       <label>Tuning</label>
       <select id="tuning"></select>
       <button id="edit-custom-tuning" hidden>Edit</button>
     </div>
-    <div class="control-group" style="margin-left:auto;">
+    <div class="control-group toolbar" style="margin-left:auto;">
+      <button id="toggle-transpose" title="Move all 8 slots to a new key">Transpose</button>
       <button id="toggle-capo">Capo</button>
       <button id="toggle-strings">Strings</button>
-      <button id="toggle-degrees" class="active">Degrees</button>
-      <button id="toggle-names" class="active">Note names</button>
+      <select id="labels" aria-label="Labels on the notes" title="Labels on the notes">
+        <option value="both">Degrees + notes</option>
+        <option value="degrees">Degrees only</option>
+        <option value="names">Notes only</option>
+        <option value="none">No labels</option>
+      </select>
+      <button id="play-button" title="Show just the slots and the neck, for playing along">Play view</button>
     </div>
+    <div id="menu" class="menu">
+      <button id="menu-button" aria-expanded="false" aria-controls="menu-panel">Menu</button>
+      <div id="menu-panel" class="menu-panel" hidden>
+        <div class="menu-row">
+          <button id="undo" disabled>Undo</button>
+          <button id="redo" disabled>Redo</button>
+        </div>
+        <div id="undo-note" class="menu-note" role="status">Nothing to undo yet</div>
+        <hr>
+        <select id="examples" aria-label="Load an example config" title="Load an example config (replaces your current setup)">
+          <option value="">Examples…</option>
+        </select>
+        <button id="load-config">Load config</button>
+        <button id="save-config">Save config</button>
+        <button id="reload-config" disabled>Reload last</button>
+        <hr>
+        <div class="menu-row">
+          <button id="left-handed" aria-pressed="false" title="Mirror the neck, with the nut on the right">Left-handed neck</button>
+        </div>
+        <div id="theme-switch" class="theme-switch" role="group" aria-label="Theme" title="Color theme">
+          <button data-theme-choice="auto">Auto</button>
+          <button data-theme-choice="light">Light</button>
+          <button data-theme-choice="dark">Dark</button>
+        </div>
+        <hr>
+        <button id="help-link" title="Open the manual (manual.html, in the same folder as this app)">Help</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="transpose-panel" class="capo-panel transpose-panel" hidden>
+    <div class="control-group transpose-key">
+      <span>Change <strong id="transpose-from"></strong> to</span>
+      <select id="transpose-to" aria-label="New key"></select>
+    </div>
+    <div id="transpose-choice" class="control-group" role="group" aria-label="Fret window">
+      <button id="transpose-stay"></button>
+      <button id="transpose-shapes"></button>
+    </div>
+    <div class="control-group" style="margin-left:auto;">
+      <button id="transpose-reset">Original key</button>
+      <button id="transpose-done">Done</button>
+    </div>
+    <div id="transpose-note" class="transpose-note" hidden>Open strings don't move with the frets, so shapes that use them need a barre or a capo.</div>
   </div>
 
   <div id="capo-panel" class="capo-panel" hidden>
@@ -635,24 +811,19 @@ if (location.hostname === 'boomrbenz.github.io') {
     <div class="legend-item">
       <div class="legend-dot" style="background:#444441;border:1px solid #888780;"></div>Open string tone
     </div>
-    <div class="config-actions">
-      <button id="help-link" title="Open the manual (manual.html, in the same folder as this app)">Help</button>
-      <div id="theme-switch" class="theme-switch" role="group" aria-label="Theme" title="Color theme">
-        <button data-theme-choice="auto">Auto</button>
-        <button data-theme-choice="light">Light</button>
-        <button data-theme-choice="dark">Dark</button>
-      </div>
-      <span id="config-name" class="config-name"></span>
-      <button id="reload-config" disabled>Reload last</button>
-      <button id="save-config">Save config</button>
-      <select id="examples" aria-label="Load an example config" title="Load an example config (replaces your current setup)">
-        <option value="">Examples…</option>
-      </select>
-      <button id="load-config">Load config</button>
-      <input id="config-file" type="file" accept=".json,application/json" hidden>
-    </div>
+    <span id="config-name" class="config-name"></span>
+    <input id="config-file" type="file" accept=".json,application/json" hidden>
   </div>
 </div>
+
+<dialog id="message" class="message" aria-labelledby="message-text">
+  <p id="message-text"></p>
+  <input id="message-input" type="text" aria-label="File name" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+  <div class="message-actions">
+    <button id="message-cancel">Cancel</button>
+    <button id="message-ok" class="active">OK</button>
+  </div>
+</dialog>
 
 <footer class="license-note">
   © 2026 boomrbenz · Free software under the
@@ -666,7 +837,10 @@ if (location.hostname === 'boomrbenz.github.io') {
 </script>
 <script>
 const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const NOTE_NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+// Fallback names, used where there is no key to go by (custom tuning labels).
+const NOTE_NAMES = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+// Both names, for menus where the key isn't settled yet.
+const NOTE_NAMES_BOTH = ['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','A♯ / B♭','B'];
 
 const PATTERNS = {
   'Major scale':           [0,2,4,5,7,9,11],
@@ -741,6 +915,77 @@ const DEGREE_OVERRIDES = {
   'Diminished 7th':   { 9: '♭♭7' },
 };
 
+function degreeLabel(type, interval) {
+  return (DEGREE_OVERRIDES[type] || {})[interval] ?? DEFAULT_DEGREES[interval] ?? DEFAULT_DEGREES[interval % 12];
+}
+
+// ── Note spelling ──────────────────────────────────────────────────────────
+// Each note takes its letter from its degree (the 3rd of E♭ is some kind of G, the
+// 4th some kind of A), which gives E♭ major an A♭ and E major a G♯.
+const LETTERS = ['C','D','E','F','G','A','B'];
+const LETTER_PITCH = [0,2,4,5,7,9,11];
+const mod12 = (n) => ((n % 12) + 12) % 12;
+
+// Spell a scale or chord from a root letter. Double sharps and flats are written as
+// the plain note (B♭♭ as A), since that is easier to read on the neck.
+function spellFrom(rootLetter, root, type) {
+  const names = new Map();
+  let sharps = 0, flats = 0, doubles = 0;
+  PATTERNS[type].forEach(interval => {
+    const pitch = mod12(root + interval);
+    if (names.has(pitch)) return;
+    const degree = parseInt(degreeLabel(type, interval).replace(/\D/g, ''));
+    const letter = (rootLetter + degree - 1) % 7;
+    const accidental = mod12(pitch - LETTER_PITCH[letter] + 6) - 6;
+    if (accidental > 0) sharps += accidental; else flats -= accidental;
+    if (Math.abs(accidental) > 1) {
+      doubles++;
+      const plain = LETTER_PITCH.indexOf(pitch);
+      names.set(pitch, plain >= 0 ? LETTERS[plain] : NOTE_NAMES[pitch]);
+    } else {
+      names.set(pitch, LETTERS[letter] + (accidental === 1 ? '♯' : accidental === -1 ? '♭' : ''));
+    }
+  });
+  return { names, sharps, flats, doubles };
+}
+
+// The possible spellings: one for a natural root, two for a black-key root (C♯ or D♭).
+function spellings(root, type) {
+  const natural = LETTER_PITCH.indexOf(root);
+  if (natural >= 0) return { only: spellFrom(natural, root, type) };
+  const below = LETTER_PITCH.indexOf(root - 1);
+  return { sharp: spellFrom(below, root, type), flat: spellFrom(below + 1, root, type) };
+}
+
+// Positive if the slot leans toward sharps, negative if toward flats. Capped so that
+// one slot can't outweigh the rest.
+function sharpLean({ root, type }) {
+  const s = spellings(root, type);
+  const lean = s.only ? s.only.sharps - s.only.flats
+    : (s.flat.sharps + s.flat.flats) - (s.sharp.sharps + s.sharp.flats);
+  return Math.max(-3, Math.min(3, lean));
+}
+
+// All slots together decide between C♯ and D♭, so the chords of one progression
+// match. If they balance out, the first black-key root decides.
+function setupUsesSharps(slots) {
+  const total = slots.reduce((sum, p) => sum + sharpLean(p), 0);
+  if (total !== 0) return total > 0;
+  const first = slots.find(p => !LETTER_PITCH.includes(p.root));
+  if (!first) return true;
+  return (sharpLean(first) || (NOTE_NAMES[first.root].includes('♯') ? 1 : -1)) > 0;
+}
+
+// Pitch → name for a scale or chord. A spelling that needs a double sharp or flat is
+// dropped when the other one doesn't.
+function noteNamesFor(root, type, slots = presets) {
+  const s = spellings(root, type);
+  if (s.only) return s.only.names;
+  if (!s.sharp.doubles !== !s.flat.doubles) return (s.sharp.doubles ? s.flat : s.sharp).names;
+  return (setupUsesSharps(slots) ? s.sharp : s.flat).names;
+}
+const rootName = (root, type, slots) => noteNamesFor(root, type, slots).get(root);
+
 const CAPOS_STORAGE_KEY = 'guitar_neck_capos_v1';
 const CUSTOM_TUNING_KEY = 'guitar_neck_custom_tuning_v1';
 const CUSTOM_TUNING_OPTION = 'Custom…';
@@ -783,6 +1028,19 @@ let mutedStrings = (() => {
     if (m) return m;
   } catch {}
   return [false, false, false, false, false, false];
+})();
+
+// Left-handed view: the neck is mirrored, with the nut on the right and the low E
+// still at the bottom. A display preference like the theme, so it isn't in configs.
+const LEFT_HANDED_STORAGE_KEY = 'guitar_neck_left_handed_v1';
+let leftHanded = (() => {
+  try { return localStorage.getItem(LEFT_HANDED_STORAGE_KEY) === 'true'; } catch { return false; }
+})();
+
+// Play view shows just the slots and the neck. Remembered like the theme.
+const PLAY_VIEW_STORAGE_KEY = 'guitar_neck_play_view_v1';
+let playView = (() => {
+  try { return localStorage.getItem(PLAY_VIEW_STORAGE_KEY) === 'true'; } catch { return false; }
 })();
 
 function populateSelects() {
@@ -834,7 +1092,30 @@ function getCurrentTuning() {
   };
 }
 
+// The tuning and labels are remembered like the slots, capo and strings: slots shown in
+// another tuning would have the right names but the wrong frets.
+const DISPLAY_STORAGE_KEY = 'guitar_neck_display_v1';
+let savedDisplay = null;
+function saveDisplay() {
+  const now = JSON.stringify({ tuning: document.getElementById('tuning').value, showDegrees, showNames });
+  if (now === savedDisplay) return;
+  savedDisplay = now;
+  try { localStorage.setItem(DISPLAY_STORAGE_KEY, now); } catch {}
+}
+function restoreDisplay() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DISPLAY_STORAGE_KEY));
+    if (!d) return;
+    const tuning = document.getElementById('tuning');
+    if (Array.from(tuning.options).some(o => o.value === d.tuning)) tuning.value = d.tuning;
+    if (typeof d.showDegrees === 'boolean') showDegrees = d.showDegrees;
+    if (typeof d.showNames === 'boolean') showNames = d.showNames;
+    updateLabelsUI();
+  } catch {}
+}
+
 function draw() {
+  saveDisplay();
   const root = parseInt(document.getElementById('root').value);
   const type = document.getElementById('type').value;
   const tuningKey = document.getElementById('tuning').value;
@@ -844,11 +1125,11 @@ function draw() {
   const pattern = PATTERNS[type];
   const scaleNotes = new Set(pattern.map(i => ((root + i) % 12 + 12) % 12));
   const degreeMap = new Map();
-  const degreeOverrides = DEGREE_OVERRIDES[type] || {};
+  const noteNames = noteNamesFor(root, type);
   pattern.forEach(interval => {
     const pitch = ((root + interval) % 12 + 12) % 12;
     if (!degreeMap.has(pitch)) {
-      degreeMap.set(pitch, degreeOverrides[interval] ?? DEFAULT_DEGREES[interval] ?? DEFAULT_DEGREES[interval % 12]);
+      degreeMap.set(pitch, degreeLabel(type, interval));
     }
   });
 
@@ -866,7 +1147,7 @@ function draw() {
     const isThird = !isRoot && thirdPitch !== null && pitch === thirdPitch;
     const isSeventh = !isRoot && !isThird && seventhPitch !== null && pitch === seventhPitch;
     if (isRoot)    return { fill:'#005AB5', stroke:'#003F7F', text:'#E6F1FB' };
-    if (isThird)   return { fill:'#DC3220', stroke:'#9A1F14', text:'#FFF0EE' };
+    if (isThird)   return { fill:'#DC3220', stroke:'#9A1F14', text:'#FFFFFF' };
     if (isSeventh) return { fill:'#F0C808', stroke:'#A88A00', text:'#3A2F00' };
     return         { fill:'#1AA7A1', stroke:'#0F6E6A', text:'#042F2D' };
   }
@@ -876,7 +1157,7 @@ function draw() {
     const isFifth = !isRoot && !isThird && fifthPitch !== null && pitch === fifthPitch;
     const isSeventh = !isRoot && !isThird && !isFifth && seventhPitch !== null && pitch === seventhPitch;
     if (isRoot)    return { fill:'#005AB5', stroke:'#003F7F', text:'#E6F1FB' };
-    if (isThird)   return { fill:'#DC3220', stroke:'#9A1F14', text:'#FFF0EE' };
+    if (isThird)   return { fill:'#DC3220', stroke:'#9A1F14', text:'#FFFFFF' };
     if (isSeventh) return { fill:'#F0C808', stroke:'#A88A00', text:'#3A2F00' };
     if (isFifth)   return { fill:'#1AA7A1', stroke:'#0F6E6A', text:'#042F2D' };
     return         { fill:'#444441', stroke:'#888780', text:'#D3D1C7' };
@@ -890,9 +1171,9 @@ function draw() {
   const stringH = 30;
   const leftPad = 48;
   const topPad = 30;
-  const dotR = 12.5;
+  const dotR = 14;
   const totalW = leftPad + fretW * (FRETS + 1) + 8;
-  const totalH = topPad + stringH * (STRINGS - 1) + 50;
+  const totalH = topPad + stringH * (STRINGS - 1) + 58;
 
   const svg = document.getElementById('neck');
   svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
@@ -902,6 +1183,11 @@ function draw() {
 
   function el(tag, attrs, text) {
     const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (leftHanded) { // mirror positions, not the text itself (which is centered on x)
+      attrs = { ...attrs };
+      ['cx', 'x1', 'x2'].forEach(k => { if (k in attrs) attrs[k] = totalW - attrs[k]; });
+      if ('x' in attrs) attrs.x = totalW - attrs.x - (attrs.width || 0);
+    }
     Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k,v));
     if (text !== undefined) e.textContent = text;
     return e;
@@ -938,7 +1224,7 @@ function draw() {
   [3,5,7,9,12,15].forEach(f => {
     const x = leftPad + fretW * f - fretW/2;
     const midY = topPad + stringH * 2.5;
-    const markerY = topPad + stringH * (STRINGS - 1) + 34;
+    const markerY = topPad + stringH * (STRINGS - 1) + 43;
     const style = 'fill:var(--inlay-fill);stroke:var(--inlay-stroke);stroke-width:0.8';
     if (f === 12) {
       svg.appendChild(el('circle', {cx:x, cy:midY-9, r:4, style}));
@@ -972,10 +1258,10 @@ function draw() {
   for (let f = 1; f <= FRETS; f++) {
     const x = leftPad + fretW * f - fretW/2;
     svg.appendChild(el('text', {
-      x, y:topPad+stringH*(STRINGS-1)+20,
-      'text-anchor':'middle','font-size':'10',
+      class:'fret-number', x, y:topPad+stringH*(STRINGS-1)+29,
+      'text-anchor':'middle','font-size':'12',
       'font-family':'system-ui,sans-serif',
-      fill:'rgba(100,95,88,0.7)'
+      style:'fill:var(--text2)'
     }, `${f}`));
   }
 
@@ -995,9 +1281,9 @@ function draw() {
     // String label (left of nut)
     svg.appendChild(el('text', {
       x:leftPad-12, y:y+4,
-      'text-anchor':'middle','font-size':'11',
+      'text-anchor':'middle','font-size':'12',
       'font-family':'system-ui,sans-serif',
-      fill: muted ? 'rgba(100,95,88,0.4)' : 'rgba(100,95,88,0.85)', 'font-weight':'500'
+      style:'fill:var(--text2)', opacity: muted ? 0.5 : 1, 'font-weight':'500'
     }, strLabels[strIdx]));
 
     // Muted marker: × where the open-string dot would go, as on a chord chart
@@ -1006,14 +1292,14 @@ function draw() {
         class:'muted-x', x:leftPad-32, y:y+5,
         'text-anchor':'middle','font-size':'15',
         'font-family':'system-ui,sans-serif',
-        fill:'rgba(100,95,88,0.6)'
+        style:'fill:var(--text2)'
       }, '×'));
     }
   }
 
   function formatDotLabel(pitch) {
     const deg = degreeMap.get(pitch) || '';
-    const name = NOTE_NAMES[pitch];
+    const name = noteNames.get(pitch);
     if (showDegrees && showNames) return `${deg}${name}`;
     if (showNames) return name;
     if (showDegrees) return deg;
@@ -1021,9 +1307,10 @@ function draw() {
   }
 
   function dotFontSize(label) {
-    if (label.length >= 4) return '7.2';
-    if (label.length === 3) return '8';
-    return '9';
+    if (label.length >= 5) return '9';
+    if (label.length === 4) return '10.5';
+    if (label.length === 3) return '11.5';
+    return '13';
   }
 
   // Draw capo bars (grouped across adjacent visual strings sharing the same capo fret)
@@ -1120,15 +1407,23 @@ function draw() {
 
 // Scale the slider and neck together to fit the screen, but no smaller than
 // NECK_MIN_SCALE so the labels stay readable; below that the neck scrolls.
-const NECK_MIN_SCALE = 0.8;
+const NECK_MIN_SCALE = 0.8; // shrink the neck this far to fit; if it still doesn't, scroll at full size
 const NECK_LEFT_PAD = 48, NECK_FRET_W = 50; // must match draw()
 
+const PLAY_MIN_SCALE = 0.6;
+const PLAY_MAX_SCALE = 1.6;
 function fitNeck() {
   const scroller = document.querySelector('.neck-scroll');
   const stage = document.getElementById('neck-stage');
   const natural = parseFloat(document.getElementById('neck').getAttribute('width')) || 856;
   const fit = Math.floor((scroller.clientWidth / natural) * 1000) / 1000;
-  const scale = Math.max(NECK_MIN_SCALE, Math.min(1, fit));
+  let scale = fit >= NECK_MIN_SCALE ? Math.min(1, fit) : 1;
+  if (playView && fit >= PLAY_MIN_SCALE) { // as large as the width and the height allow
+    const top = scroller.getBoundingClientRect().top + window.scrollY;
+    const tall = parseFloat(document.getElementById('neck').getAttribute('height')) || 238;
+    const fitHeight = Math.floor(((window.innerHeight - top - 24) / tall) * 1000) / 1000;
+    scale = Math.max(PLAY_MIN_SCALE, Math.min(fit, fitHeight, PLAY_MAX_SCALE));
+  }
   stage.style.zoom = scale === 1 ? '' : String(scale);
 }
 
@@ -1137,11 +1432,16 @@ function showFretWindow() {
   const scroller = document.querySelector('.neck-scroll');
   if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
   const scale = parseFloat(document.getElementById('neck-stage').style.zoom) || 1;
-  const a = (minFret === 0 ? 0 : NECK_LEFT_PAD + NECK_FRET_W * (minFret - 1) - 8) * scale;
-  const b = (NECK_LEFT_PAD + NECK_FRET_W * maxFret + 8) * scale;
+  let a = (minFret === 0 ? 0 : NECK_LEFT_PAD + NECK_FRET_W * (minFret - 1) + 8) * scale;
+  let b = (NECK_LEFT_PAD + NECK_FRET_W * maxFret - 8) * scale;
+  if (leftHanded) {
+    const width = parseFloat(document.getElementById('neck').getAttribute('width')) * scale;
+    [a, b] = [width - b, width - a];
+  }
   const left = scroller.scrollLeft, right = left + scroller.clientWidth;
   if (a >= left && b <= right) return;
-  const target = (b - a) > scroller.clientWidth ? a : (a + b) / 2 - scroller.clientWidth / 2;
+  // A window wider than the screen starts at its lowest fret
+  const target = (b - a) > scroller.clientWidth ? (leftHanded ? b - scroller.clientWidth : a) : (a + b) / 2 - scroller.clientWidth / 2;
   scroller.scrollLeft = Math.max(0, target);
 }
 
@@ -1160,7 +1460,7 @@ function updateRegionUI() {
   const trackWidth = 750; // 766px wrap - 16px thumb padding
   const leftPx = 8 + (minFret / 15) * trackWidth;
   const rightPx = 8 + (maxFret / 15) * trackWidth;
-  rangeEl.style.left = `${leftPx}px`;
+  rangeEl.style.left = `${leftHanded ? 766 - rightPx : leftPx}px`;
   rangeEl.style.width = `${Math.max(0, rightPx - leftPx)}px`;
 
   if (minFret === 0 && maxFret === 15) {
@@ -1244,8 +1544,10 @@ function renderPresets() {
   stash.appendChild(rootSel);
   stash.appendChild(typeSel);
   bar.innerHTML = '';
+  // Name each root as it would be spelled with the selected type
+  Array.from(rootSel.options).forEach((o, i) => { o.textContent = rootName(i, presets[activePreset].type); });
   presets.forEach((p, idx) => {
-    if (idx === activePreset) {
+    if (idx === activePreset && !playView) {
       const box = document.createElement('div');
       box.className = 'preset-edit';
       box.title = `Slot ${idx + 1} (selected): changes are saved to this slot`;
@@ -1257,17 +1559,29 @@ function renderPresets() {
     }
     const btn = document.createElement('button');
     btn.className = 'preset-btn';
-    btn.title = `Slot ${idx + 1}: ${NOTE_NAMES[p.root]} ${p.type} (Frets ${p.minFret}–${p.maxFret}). Click to select and edit.`;
+    btn.title = `Slot ${idx + 1}: ${rootName(p.root, p.type)} ${p.type} (Frets ${p.minFret}–${p.maxFret}).${playView ? '' : ' Click to select and edit.'}`;
+    if (playView) {
+      btn.classList.toggle('active', idx === activePreset);
+      btn.setAttribute('aria-pressed', idx === activePreset);
+    }
     btn.appendChild(presetKey(idx));
     const textEl = document.createElement('span');
     textEl.className = 'preset-text';
-    textEl.textContent = `${NOTE_NAMES[p.root]} · ${p.type}`;
+    if (playView) { // the root large, the type under it
+      const rootEl = document.createElement('span');
+      rootEl.className = 'preset-root';
+      rootEl.textContent = rootName(p.root, p.type);
+      textEl.append(rootEl, p.type);
+    } else {
+      textEl.textContent = `${rootName(p.root, p.type)} · ${p.type}`;
+    }
     btn.appendChild(textEl);
     const tag = presetFretTag(p);
     if (tag) btn.appendChild(tag);
     btn.addEventListener('click', () => applyPreset(idx));
     bar.appendChild(btn);
   });
+  updateTransposeUI();
 }
 
 function applyPreset(idx) {
@@ -1287,6 +1601,7 @@ function applyPreset(idx) {
 
 // Store the current root, type and fret window in the selected slot.
 function saveActiveSlot() {
+  if (minFret !== presets[activePreset].minFret || maxFret !== presets[activePreset].maxFret) updateTransposeHome();
   presets[activePreset] = {
     root: parseInt(document.getElementById('root').value),
     type: document.getElementById('type').value,
@@ -1324,6 +1639,117 @@ document.getElementById('reset-region').addEventListener('click', function() {
 ['fret-min', 'fret-max'].forEach(id =>
   document.getElementById(id).addEventListener('change', showFretWindow));
 
+// Transpose: moves the root of every slot by the same interval, so a progression
+// stays intact in the new key. The fret windows either stay where they are, or slide
+// by the same distance so that the fingering shapes stay the same.
+let transposeOffset = 0;      // semitones from the original key (0–11)
+let transposeShapes = false;  // the user's choice: true = same shapes
+let transposeSlide = 0;       // frets the windows have been slid by
+let transposeHomes = null;    // each slot's window before sliding; null when not slid
+
+const isFullNeck = (w) => w.minFret === 0 && w.maxFret === 15;
+const homeWindows = () => transposeHomes || presets.map(({ minFret, maxFret }) => ({ minFret, maxFret }));
+
+// How far to slide for the same shapes: the shorter way, up or down, that keeps every
+// window on the neck and in front of a capo it was in front of. Full-neck windows
+// don't move. Returns null if there is no way to do it.
+function slideFor(offset) {
+  const windows = homeWindows().filter(w => !isFullNeck(w));
+  if (offset === 0 || windows.length === 0) return null;
+  const capoFrets = capos.filter((c, i) => c > 0 && !mutedStrings[i]);
+  const fits = (k) => windows.every(w => w.minFret + k >= 0 && w.maxFret + k <= 15 &&
+    capoFrets.every(c => w.minFret < c || w.minFret + k >= c));
+  const ways = offset <= 6 ? [offset, offset - 12] : [offset - 12, offset];
+  return ways.find(fits) ?? null;
+}
+
+function applyTranspose(offset, shapes = transposeShapes) {
+  const homes = homeWindows();
+  const slide = shapes ? slideFor(offset) ?? 0 : 0;
+  const change = offset - transposeOffset;
+  presets = presets.map((p, i) => {
+    const by = isFullNeck(homes[i]) ? 0 : slide;
+    return { ...p, root: mod12(p.root + change), minFret: homes[i].minFret + by, maxFret: homes[i].maxFret + by };
+  });
+  transposeOffset = offset;
+  transposeShapes = shapes;
+  transposeSlide = slide;
+  transposeHomes = slide ? homes : null;
+  savePresetsToStorage();
+  applyPreset(activePreset);
+}
+
+// The user moved the selected slot's window while it was slid: note where that
+// window belongs in the original key, kept on the neck.
+function updateTransposeHome() {
+  if (!transposeHomes) return;
+  const width = maxFret - minFret;
+  const lo = Math.max(0, Math.min(15 - width, minFret - transposeSlide));
+  transposeHomes[activePreset] = { minFret: lo, maxFret: lo + width };
+}
+
+function resetTranspose() {
+  transposeOffset = 0;
+  transposeShapes = false;
+  transposeSlide = 0;
+  transposeHomes = null;
+}
+
+function updateTransposeUI() {
+  const $ = (id) => document.getElementById(id);
+  const toSel = $('transpose-to');
+  if (toSel.options.length === 0) {
+    NOTE_NAMES_BOTH.forEach((n, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = n;
+      toSel.appendChild(o);
+    });
+  }
+  const slot = presets[activePreset];
+  const original = presets.map(p => ({ ...p, root: mod12(p.root - transposeOffset) }));
+  $('transpose-from').textContent = rootName(original[activePreset].root, slot.type, original);
+  toSel.value = slot.root;
+
+  // The two buttons name the frets they lead to, for the selected slot
+  const homes = homeWindows();
+  const home = homes[activePreset];
+  const slide = slideFor(transposeOffset);
+  const frets = (w, by) => w.minFret === w.maxFret ? `fret ${w.minFret + by}` : `frets ${w.minFret + by}–${w.maxFret + by}`;
+  $('transpose-choice').hidden = transposeOffset === 0 || homes.every(isFullNeck);
+  $('transpose-stay').textContent = isFullNeck(home) ? 'Stay at the same frets' : `Stay at ${frets(home, 0)}`;
+  $('transpose-shapes').textContent = slide === null ? 'Same shapes (no room)'
+    : isFullNeck(home) ? `Same shapes, ${Math.abs(slide)} ${Math.abs(slide) === 1 ? 'fret' : 'frets'} ${slide > 0 ? 'up' : 'down'}`
+    : `Same shapes, ${frets(home, slide)}`;
+  $('transpose-shapes').disabled = slide === null;
+  [['transpose-stay', transposeSlide === 0], ['transpose-shapes', transposeSlide !== 0]].forEach(([id, on]) => {
+    $(id).classList.toggle('active', on);
+    $(id).setAttribute('aria-pressed', on);
+  });
+  $('transpose-note').hidden = transposeSlide === 0 || home.minFret !== 0 || isFullNeck(home);
+  $('transpose-reset').disabled = transposeOffset === 0;
+
+  const btn = $('toggle-transpose');
+  const signed = transposeOffset > 6 ? transposeOffset - 12 : transposeOffset;
+  btn.classList.toggle('active', transposeOffset !== 0);
+  btn.textContent = signed === 0 ? 'Transpose' : `Transpose ${signed > 0 ? '+' : '−'}${Math.abs(signed)}`;
+}
+
+document.getElementById('toggle-transpose').addEventListener('click', () => {
+  const panel = document.getElementById('transpose-panel');
+  panel.hidden = !panel.hidden;
+});
+document.getElementById('transpose-done').addEventListener('click', () => {
+  document.getElementById('transpose-panel').hidden = true;
+});
+document.getElementById('transpose-to').addEventListener('change', function() {
+  applyTranspose(mod12(transposeOffset + parseInt(this.value) - presets[activePreset].root));
+  this.blur();
+});
+document.getElementById('transpose-stay').addEventListener('click', () => applyTranspose(transposeOffset, false));
+document.getElementById('transpose-shapes').addEventListener('click', () => applyTranspose(transposeOffset, true));
+document.getElementById('transpose-reset').addEventListener('click', () => applyTranspose(0));
+
 function saveCaposToStorage() {
   try { localStorage.setItem(CAPOS_STORAGE_KEY, JSON.stringify(capos)); } catch {}
 }
@@ -1339,6 +1765,7 @@ function populateCapoOptions(sel, zeroLabel) {
 }
 
 function updateCapoUI() {
+  updateTransposeUI();
   const btn = document.getElementById('toggle-capo');
   const allSel = document.getElementById('capo-all');
   const stringsEl = document.getElementById('capo-strings');
@@ -1419,6 +1846,7 @@ function toggleString(i) {
 }
 
 function updateStringsUI() {
+  updateTransposeUI();
   const btn = document.getElementById('toggle-strings');
   const on = mutedStrings.filter(m => !m).length;
   btn.classList.toggle('active', on < 6);
@@ -1455,15 +1883,13 @@ document.getElementById('strings-five').addEventListener('click', () => {
   setMutedStrings([true, false, false, false, false, false]);
 });
 
-document.getElementById('toggle-degrees').addEventListener('click', function() {
-  showDegrees = !showDegrees;
-  this.classList.toggle('active', showDegrees);
-  draw();
-});
-
-document.getElementById('toggle-names').addEventListener('click', function() {
-  showNames = !showNames;
-  this.classList.toggle('active', showNames);
+function updateLabelsUI() {
+  document.getElementById('labels').value = showDegrees ? (showNames ? 'both' : 'degrees') : (showNames ? 'names' : 'none');
+}
+document.getElementById('labels').addEventListener('change', function() {
+  showDegrees = this.value === 'both' || this.value === 'degrees';
+  showNames = this.value === 'both' || this.value === 'names';
+  this.blur();
   draw();
 });
 
@@ -1485,7 +1911,7 @@ function updateCustomTuningUI() {
     lbl.textContent = `${6 - i}`;
     const sel = document.createElement('select');
     sel.ariaLabel = `String ${6 - i} open note`;
-    NOTE_NAMES.forEach((n, pitch) => {
+    NOTE_NAMES_BOTH.forEach((n, pitch) => {
       const o = document.createElement('option');
       o.value = pitch;
       o.textContent = n;
@@ -1558,7 +1984,151 @@ document.querySelectorAll('#theme-switch button').forEach(b => {
   });
 });
 
+function applyLeftHanded() {
+  document.getElementById('neck-stage').classList.toggle('left-handed', leftHanded);
+  const btn = document.getElementById('left-handed');
+  btn.classList.toggle('active', leftHanded);
+  btn.setAttribute('aria-pressed', leftHanded);
+}
+applyLeftHanded();
+document.getElementById('left-handed').addEventListener('click', () => {
+  leftHanded = !leftHanded;
+  try { localStorage.setItem(LEFT_HANDED_STORAGE_KEY, leftHanded); } catch {}
+  applyLeftHanded();
+  updateRegionUI();
+  draw();
+  showFretWindow();
+});
+
+// Play view hides the capo, string and tuning controls, so say if any of them is in use.
+function playStatus() {
+  const parts = [document.getElementById('config-name').textContent];
+  const tuning = document.getElementById('tuning').value;
+  if (tuning === CUSTOM_TUNING_OPTION) parts.push(`Tuning ${getCurrentTuning().labels.join(' ')}`);
+  else if (tuning !== 'Standard (EADGBe)') parts.push(tuning);
+  const used = capos.filter((c, i) => !mutedStrings[i]);
+  if (used.some(c => c > 0)) parts.push(used.every(c => c === used[0]) ? `Capo ${used[0]}` : 'Partial capo');
+  const off = mutedStrings.filter(Boolean).length;
+  if (off) parts.push(off === 1 ? '1 string off' : `${off} strings off`);
+  return parts.filter(Boolean).join(' · ');
+}
+
+// Keep the screen on in Play view, where the browser can. The browser drops the lock
+// whenever the page is hidden, so ask again when it comes back.
+let wakeLock = null;
+async function updateWakeLock() {
+  try {
+    if (playView && !document.hidden) {
+      if (wakeLock && !wakeLock.released) return;
+      const lock = await navigator.wakeLock?.request('screen');
+      if (playView && !(wakeLock && !wakeLock.released)) wakeLock = lock; else lock?.release();
+    } else if (wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      await lock.release();
+    }
+  } catch {} // not allowed, e.g. on low battery
+}
+document.addEventListener('visibilitychange', updateWakeLock);
+
+function updatePlayStatus() {
+  document.getElementById('play-status').textContent = playStatus();
+}
+
+function applyPlayView() {
+  document.documentElement.classList.toggle('play', playView);
+  updatePlayStatus();
+  showPlayLoad(false);
+  offerPlayUndo(false);
+  renderPresets();
+  fitNeck();
+  draw();
+  showFretWindow();
+  updateWakeLock();
+}
+
+function setPlayView(on) {
+  playView = on;
+  try { localStorage.setItem(PLAY_VIEW_STORAGE_KEY, on); } catch {}
+  applyPlayView();
+  window.scrollTo(0, 0);
+  document.getElementById(on ? 'edit-button' : 'play-button').focus({ preventScroll: true });
+}
+// Load in Play view: a file or an example, without going to the edit view. There is no
+// confirmation; "Undo load" is offered for a while instead.
+function showPlayLoad(show) {
+  const panel = document.getElementById('play-load-panel');
+  const hadFocus = panel.contains(document.activeElement);
+  panel.hidden = !show;
+  document.getElementById('play-load').setAttribute('aria-expanded', show);
+  if (!show && hadFocus) document.getElementById('play-load').focus();
+}
+
+let playUndoTimer = null;
+function offerPlayUndo(show) {
+  clearTimeout(playUndoTimer);
+  document.getElementById('play-undo').hidden = !show;
+  if (show) playUndoTimer = setTimeout(() => offerPlayUndo(false), 20000);
+}
+
+document.getElementById('play-load').addEventListener('click', () =>
+  showPlayLoad(document.getElementById('play-load-panel').hidden));
+document.getElementById('play-load-file').addEventListener('click', () => {
+  showPlayLoad(false);
+  undoableLoad(loadConfigFromFile);
+});
+document.getElementById('play-undo').addEventListener('click', async () => {
+  offerPlayUndo(false);
+  await undo();
+  updatePlayStatus();
+  document.getElementById('play-load').focus({ preventScroll: true });
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!document.getElementById('play-load-menu').contains(e.target)) showPlayLoad(false);
+});
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !document.getElementById('play-load-panel').hidden) {
+    showPlayLoad(false);
+    document.getElementById('play-load').focus();
+  }
+});
+
+document.getElementById('play-button').addEventListener('click', () => setPlayView(true));
+document.getElementById('edit-button').addEventListener('click', () => setPlayView(false));
+window.addEventListener('resize', () => requestAnimationFrame(() => {
+  if (playView) { fitNeck(); showFretWindow(); } // the neck also depends on the height
+}));
+
+// The Menu: closes after an action, on Escape, or on a click anywhere else. The theme
+// and left-handed buttons leave it open so the choices can be compared.
+function showMenu(show) {
+  const hadFocus = document.getElementById('menu').contains(document.activeElement);
+  document.getElementById('menu-panel').hidden = !show;
+  document.getElementById('menu-button').setAttribute('aria-expanded', show);
+  if (!show && hadFocus) document.getElementById('menu-button').focus();
+}
+document.getElementById('menu-button').addEventListener('click', () =>
+  showMenu(document.getElementById('menu-panel').hidden));
+document.querySelectorAll('#menu-panel > button').forEach(b => b.addEventListener('click', () => showMenu(false)));
+document.addEventListener('pointerdown', (e) => {
+  if (!document.getElementById('menu-panel').hidden && !document.getElementById('menu').contains(e.target)) showMenu(false);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !document.getElementById('menu-panel').hidden) {
+    showMenu(false);
+    document.getElementById('menu-button').focus();
+  }
+  if (document.getElementById('message').open) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    const key = e.key.toLowerCase();
+    if (key === 'z' || (key === 'y' && !e.metaKey)) {
+      e.preventDefault();
+      if (playView) return; // nothing changes the setup in Play view
+      if (key === 'z' && !e.shiftKey) undo(); else redo();
+      return;
+    }
+  }
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   if (e.key >= '1' && e.key <= '8') {
     applyPreset(parseInt(e.key) - 1);
@@ -1606,16 +2176,16 @@ function applyConfig(cfg) {
   updateStringsUI();
   if (typeof cfg.showDegrees === 'boolean') {
     showDegrees = cfg.showDegrees;
-    document.getElementById('toggle-degrees').classList.toggle('active', showDegrees);
   }
   if (typeof cfg.showNames === 'boolean') {
     showNames = cfg.showNames;
-    document.getElementById('toggle-names').classList.toggle('active', showNames);
   }
+  updateLabelsUI();
   if (Array.isArray(cfg.presets) && cfg.presets.length > 0) {
     presets = DEFAULT_PRESETS.map((def, i) => cfg.presets[i] ? sanitizePreset(cfg.presets[i], def) : { ...def });
     savePresetsToStorage();
   }
+  resetTranspose();
 
   if (Number.isInteger(cfg.activePreset) && cfg.activePreset >= 0 && cfg.activePreset < presets.length) {
     applyPreset(cfg.activePreset);
@@ -1629,6 +2199,125 @@ function applyConfig(cfg) {
     p.minFret === view.minFret && p.maxFret === view.maxFret);
   applyPreset(match < 0 ? 0 : match);
 }
+
+// ── Undo and redo ──────────────────────────────────────────────────────────
+// Each step holds the whole setup before and after a change. Steps are found by
+// comparing the setup after every click, menu choice or slider release, so the rest
+// of the code doesn't have to report its changes. Switching slots isn't a step.
+const UNDO_LIMIT = 100;
+let undoSteps = [];
+let redoSteps = [];
+let lastState = null;     // the setup as of the last step
+let loadingConfig = false;
+
+function captureState() {
+  const { tuning, customTuning, capos, mutedStrings, showDegrees, showNames, presets } = buildConfig();
+  const setup = { tuning, customTuning, capos, mutedStrings, showDegrees, showNames, presets,
+    transpose: { offset: transposeOffset, slide: transposeSlide, homes: transposeHomes && transposeHomes.map(h => ({ ...h })) } };
+  return { setup, key: JSON.stringify(setup), activePreset, transposeShapes };
+}
+
+const currentFile = () => ({
+  handle: lastFileHandle, name: lastFilename, snapshot: lastConfigSnapshot,
+  shown: document.getElementById('config-name').title,
+});
+
+function describeChange(a, b) {
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  if (!same(a.transpose, b.transpose) && !same(a.presets, b.presets) &&
+      (a.transpose.offset !== b.transpose.offset || a.transpose.slide !== b.transpose.slide)) return 'transpose';
+  const slots = b.presets.map((p, i) => i).filter(i => !same(a.presets[i], b.presets[i]));
+  if (slots.length === 1) {
+    const [p, q] = [a.presets[slots[0]], b.presets[slots[0]]];
+    const what = p.type !== q.type ? 'type' : p.root !== q.root ? 'root' : 'frets';
+    return `slot ${slots[0] + 1} ${what}`;
+  }
+  if (slots.length > 1) return 'slots';
+  if (a.tuning !== b.tuning || !same(a.customTuning, b.customTuning)) return 'tuning';
+  if (!same(a.capos, b.capos)) return 'capo';
+  if (!same(a.mutedStrings, b.mutedStrings)) return 'strings';
+  return 'labels';
+}
+
+// Add a step if the setup has changed. For a loaded config, fileBefore says which
+// config was current before it.
+function recordStep(fileBefore = null) {
+  if (loadingConfig) return;
+  const now = captureState();
+  if (lastState && now.key !== lastState.key) {
+    const file = fileBefore && { before: fileBefore, after: currentFile() };
+    const label = file ? `load ${file.after.name.replace(/\.json$/i, '')}` : describeChange(lastState.setup, now.setup);
+    undoSteps.push({ before: lastState, after: now, label, file });
+    if (undoSteps.length > UNDO_LIMIT) undoSteps.shift();
+    redoSteps = [];
+  }
+  lastState = now;
+  updateUndoUI();
+}
+
+// Run something that replaces the setup with a config, as a single step.
+async function undoableLoad(load) {
+  recordStep();
+  if (loadingConfig) return;
+  const fileBefore = currentFile();
+  const stepBefore = undoSteps.at(-1);
+  loadingConfig = true;
+  try { await load(); } finally {
+    loadingConfig = false;
+    recordStep(fileBefore);
+    if (playView) {
+      updatePlayStatus();
+      if (undoSteps.at(-1) !== stepBefore) offerPlayUndo(true);
+    }
+  }
+}
+
+async function restoreState(state, file) {
+  applyConfig({ ...state.setup, activePreset: state.activePreset });
+  transposeOffset = state.setup.transpose.offset;
+  transposeSlide = state.setup.transpose.slide;
+  transposeHomes = state.setup.transpose.homes && state.setup.transpose.homes.map(h => ({ ...h }));
+  transposeShapes = state.transposeShapes;
+  updateTransposeUI();
+  lastState = captureState();
+  updateUndoUI();
+  if (file) { // undoing or redoing a load also brings back the config's name
+    loadingConfig = true;
+    try {
+      if (!file.handle) await forgetFileHandle();
+      await rememberFile(file.handle, file.name);
+      updateConfigNameUI(file.shown);
+      saveLastSnapshot(file.snapshot);
+    } finally { loadingConfig = false; }
+  }
+}
+
+function undo() {
+  recordStep();
+  if (loadingConfig || undoSteps.length === 0) return;
+  const step = undoSteps.pop();
+  redoSteps.push(step);
+  return restoreState(step.before, step.file?.before);
+}
+
+function redo() {
+  recordStep();
+  if (loadingConfig || redoSteps.length === 0) return;
+  const step = redoSteps.pop();
+  undoSteps.push(step);
+  restoreState(step.after, step.file?.after);
+}
+
+function updateUndoUI() {
+  document.getElementById('undo').disabled = undoSteps.length === 0;
+  document.getElementById('redo').disabled = redoSteps.length === 0;
+  document.getElementById('undo-note').textContent = undoSteps.length ? `Last change: ${undoSteps.at(-1).label}`
+    : redoSteps.length ? 'Nothing more to undo' : 'Nothing to undo yet';
+}
+
+document.getElementById('undo').addEventListener('click', undo);
+document.getElementById('redo').addEventListener('click', redo);
+['click', 'change', 'keyup'].forEach(type => document.addEventListener(type, () => setTimeout(() => recordStep(), 0)));
 
 const PICKER_ID = 'guitar-neck-config';
 const PICKER_TYPES = [{ description: 'JSON Configuration', accept: { 'application/json': ['.json'] } }];
@@ -1765,13 +2454,17 @@ async function saveConfigToFile() {
       if (err?.name === 'AbortError') return;
     }
   }
+  const name = await askFilename(lastFilename);
+  if (!name) return;
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = lastFilename;
+  a.download = name;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  await forgetFileHandle();
+  await rememberFile(null, name);
   saveLastSnapshot(cfg);
 }
 
@@ -1792,7 +2485,7 @@ async function loadConfigFromFile() {
     } catch (err) {
       if (err?.name === 'AbortError') return;
       if (err instanceof SyntaxError || err?.message?.includes('Invalid configuration')) {
-        alert(`Could not load configuration: ${err.message}`);
+        showMessage(`Could not load configuration: ${err.message}`);
         return;
       }
     }
@@ -1822,11 +2515,11 @@ document.getElementById('help-link').addEventListener('click', function() {
   window.open('manual.html', '_blank', 'noopener');
   this.blur();
 });
-document.getElementById('reload-config').addEventListener('click', reloadLastConfig);
+document.getElementById('reload-config').addEventListener('click', () => undoableLoad(reloadLastConfig));
 document.getElementById('save-config').addEventListener('click', saveConfigToFile);
-document.getElementById('load-config').addEventListener('click', loadConfigFromFile);
+document.getElementById('load-config').addEventListener('click', () => undoableLoad(loadConfigFromFile));
 
-document.getElementById('config-file').addEventListener('change', async function() {
+async function loadPickedFile() {
   const file = this.files?.[0];
   this.value = '';
   if (!file) return;
@@ -1837,8 +2530,11 @@ document.getElementById('config-file').addEventListener('change', async function
     await rememberFile(null, file.name);
     saveLastSnapshot(parsed);
   } catch (err) {
-    alert(`Could not load configuration: ${err.message}`);
+    showMessage(`Could not load configuration: ${err.message}`);
   }
+}
+document.getElementById('config-file').addEventListener('change', function() {
+  undoableLoad(() => loadPickedFile.call(this));
 });
 
 const EXAMPLE_CONFIGS = (() => {
@@ -1857,6 +2553,56 @@ function populateExamples() {
     sel.appendChild(o);
   });
   sel.hidden = EXAMPLE_CONFIGS.length === 0;
+  EXAMPLE_CONFIGS.forEach(ex => { // the same list for Load in Play view
+    const btn = document.createElement('button');
+    btn.textContent = ex.label;
+    btn.addEventListener('click', () => {
+      showPlayLoad(false);
+      undoableLoad(() => loadExample(ex));
+    });
+    document.getElementById('play-load-panel').appendChild(btn);
+  });
+}
+
+// Ask or tell the user something inside the page. The browser's own confirm() and
+// alert() are silently blocked in embedded previews, which made Examples do nothing.
+// Resolves to true for the OK button, false for Cancel or Escape.
+function showMessage(text, okLabel = 'OK', canCancel = false) {
+  const dlg = document.getElementById('message');
+  const ok = document.getElementById('message-ok');
+  const cancel = document.getElementById('message-cancel');
+  document.getElementById('message-text').textContent = text;
+  ok.textContent = okLabel;
+  cancel.hidden = !canCancel;
+  return new Promise(resolve => {
+    const answer = (yes) => { resolve(yes); dlg.close(); };
+    ok.onclick = () => answer(true);
+    cancel.onclick = () => answer(false);
+    dlg.oncancel = () => resolve(false); // Escape or the phone's Back button
+    // The close event arrives late, so ignore one left over from an earlier message
+    dlg.onclose = () => { if (!dlg.open) resolve(false); };
+    dlg.showModal();
+    ok.focus();
+  });
+}
+
+// Ask for a file name, for browsers that can't show a save window (Safari, Firefox,
+// phones). Resolves to a safe name ending in .json, or null if cancelled.
+async function askFilename(current) {
+  const input = document.getElementById('message-input');
+  input.value = current.replace(/\.json$/i, '');
+  input.hidden = false;
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); document.getElementById('message-ok').click(); }
+  };
+  const answer = showMessage('Save config as:', 'Save', true);
+  input.focus();
+  input.select();
+  const ok = await answer;
+  input.hidden = true;
+  if (!ok) return null;
+  const name = input.value.replace(/\.json\s*$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/^[.\s]+|\s+$/g, '');
+  return name ? `${name}.json` : current;
 }
 
 async function loadExample(ex) {
@@ -1870,20 +2616,31 @@ async function loadExample(ex) {
 document.getElementById('examples').addEventListener('change', async function() {
   const ex = EXAMPLE_CONFIGS[parseInt(this.value)];
   this.value = '';
-  this.blur();
+  showMenu(false);
   if (!ex) return;
-  if (!confirm(`Load the "${ex.label}" example?\n\nIt replaces your tuning, capo, strings and all 8 slots. Use Save config first if you want to keep your current setup.`)) return;
-  await loadExample(ex);
+  if (!await showMessage(`Load the "${ex.label}" example?\n\nIt replaces your tuning, capo, strings and all 8 slots. Use Save config first if you want to keep your current setup.`, 'Load example', true)) return;
+  await undoableLoad(() => loadExample(ex));
 });
 
 populateSelects();
 populateExamples();
 fitNeck();
 if (window.ResizeObserver) {
-  new ResizeObserver(() => { fitNeck(); showFretWindow(); }).observe(document.querySelector('.neck-scroll'));
+  // Fitting the neck changes the height of what is being observed, so react only to a
+  // new width, and after the browser has finished measuring (or it reports a
+  // "ResizeObserver loop" error).
+  const scroller = document.querySelector('.neck-scroll');
+  let fittedWidth = scroller.clientWidth;
+  new ResizeObserver(() => requestAnimationFrame(() => {
+    if (scroller.clientWidth === fittedWidth) return;
+    fittedWidth = scroller.clientWidth;
+    fitNeck();
+    showFretWindow();
+  })).observe(scroller);
 } else {
   window.addEventListener('resize', () => { fitNeck(); showFretWindow(); });
 }
+restoreDisplay();
 updateCustomTuningUI();
 updateCapoUI();
 updateStringsUI();
@@ -1899,6 +2656,8 @@ applyPreset((() => {
   } catch {}
   return 0;
 })());
+recordStep(); // the starting point for Undo
+if (playView) applyPlayView();
 </script>
 </body>
 </html>

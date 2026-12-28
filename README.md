@@ -4,20 +4,22 @@ A practice tool for improvising over chord changes. It shows scales, modes, and 
 
 **Use it online:** [boomrbenz.github.io/guitar-neck/](https://boomrbenz.github.io/guitar-neck/), on a computer or phone, with nothing to download.
 
-A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's **Help** button.
+A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's menu (**Menu → Help**).
 
 **To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `Keith-open-G.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="A minor pentatonic shown only in the frets 5–8 window, with the rest of the neck dimmed" src="screenshot.png">
+  <source media="(prefers-color-scheme: dark)" srcset="screenshot-play-dark.png">
+  <img alt="Play view on a phone held sideways: eight chord buttons in one row, with the whole guitar neck below" src="screenshot-play.png">
 </picture>
+
+**Play view** (above) shows only the chords and the neck, for use while you play. The **edit view** has the controls for setting them up. A guitar teacher can set up a config and send the file to a student, who loads it and works entirely in Play view.
 
 ## Why a Fret Window?
 
 A full neck covered with every note of a scale is sensory overload: dozens of dots, and no clear idea where to put your fingers. When you improvise, you play in one area of the neck at a time.
 
-This app lets you narrow the view to a small **fret window** (for example, frets 5–8 above). Everything outside it is dimmed and hidden, so you see only the notes under your hand. The color coding shows which of those notes are the root, third, fifth, and seventh, the chord tones that sound strongest on each chord.
+This app lets you narrow the view to a small **fret window** (for example, frets 4–9 above). Everything outside it is dimmed and hidden, so you see only the notes under your hand. The color coding shows which of those notes are the root, third, fifth, and seventh, the chord tones that sound strongest on each chord.
 
 ## A Practice Tool, Not a Real-Time Assistant
 
@@ -34,7 +36,7 @@ Knowing the target notes for each chord, in the position you're already playing 
 
 Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari). There is nothing to install or build.
 
-**On a phone or small screen:** the fret slider and neck shrink together to fit. Held sideways, a phone shows the whole neck; held upright, the neck scrolls sideways and jumps to your fret window when you pick a slot or let go of a slider handle.
+**On a phone or small screen:** held sideways, a phone shows the whole neck, with the slider and neck shrunk to fit; held upright, the neck stays full size so the notes are easy to read, scrolls sideways and jumps to your fret window when you pick a slot or let go of a slider handle.
 
 > **Tip for Save/Load folder memory:** Opening `guitar_neck.html` over a local server (for example, `python -m http.server` in this folder and visiting `http://localhost:8000/guitar_neck.html`) allows Chrome/Edge to remember your last Save/Load directory across page refreshes.
 
@@ -43,7 +45,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | File | Purpose |
 |------|---------|
 | [guitar_neck.html](guitar_neck.html) | The entire app: HTML, CSS, and JavaScript in one file |
-| [manual.html](manual.html) | The player's manual, opened by the app's **Help** button. A single file with the screenshots embedded; open it in a browser (GitHub shows its source code instead) |
+| [manual.html](manual.html) | The player's manual, opened by **Menu → Help** in the app. A single file with the screenshots embedded; open it in a browser (GitHub shows its source code instead) |
 | [Adom-blues.json](Adom-blues.json) | Example config: A dominant blues practice set |
 | [C-diatonic.json](C-diatonic.json) | Example config: the diatonic chords of C major |
 | [Keith-open-G.json](Keith-open-G.json) | Example config: Keith Richards-style 5-string open G |
@@ -51,17 +53,22 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [Bass-5-string-C-diatonic.json](Bass-5-string-C-diatonic.json) | Example config: the diatonic chords of C major on a 5-string bass |
 | [Mandolin-G-diatonic.json](Mandolin-G-diatonic.json) | Example config: the diatonic chords of G major on a mandolin |
 | [Banjo-G-diatonic.json](Banjo-G-diatonic.json) | Example config: the diatonic chords of G major on a 5-string banjo in open G |
-| [screenshot.png](screenshot.png), [screenshot-dark.png](screenshot-dark.png) | Light and dark screenshots used in this README (GitHub shows the one matching your theme) |
+| [screenshot.png](screenshot.png), [screenshot-dark.png](screenshot-dark.png), [screenshot-play.png](screenshot-play.png), [screenshot-play-dark.png](screenshot-play-dark.png) | Light and dark screenshots used in this README (GitHub shows the one matching your theme) |
 | [index.html](index.html) | Forwards the website's main address to `guitar_neck.html` (only needed for the hosted site) |
 | [.nojekyll](.nojekyll) | Tells GitHub Pages to publish the files as they are |
 | [LICENSE](LICENSE) | The GNU General Public License, version 3 |
-| [tools/embed-examples.mjs](tools/embed-examples.mjs) | Builds the example configs into `guitar_neck.html` for its **Examples** menu. Run `node tools/embed-examples.mjs` after changing any of them (the tests fail if they are out of date) |
-| [tools/embed-screenshots.mjs](tools/embed-screenshots.mjs) | Copies the two screenshots into `manual.html`. Run `node tools/embed-screenshots.mjs` after updating them |
+| [tools/embed-examples.mjs](tools/embed-examples.mjs) | Builds the example configs into `guitar_neck.html` for its **Menu → Examples** list. Run `node tools/embed-examples.mjs` after changing any of them (the tests fail if they are out of date) |
+| [tools/embed-screenshots.mjs](tools/embed-screenshots.mjs) | Copies the screenshots into `manual.html`. Run `node tools/embed-screenshots.mjs` after updating them |
 | [tests/](tests/) | Automated Playwright test suite (optional; see [tests/README.md](tests/README.md)) |
 
 ---
 
 ## Features & Controls
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
+  <img alt="A minor pentatonic shown only in the frets 5–8 window, with the rest of the neck dimmed" src="screenshot.png">
+</picture>
 
 ### 1. Root, Type & Tuning
 * **Root:** Select the root pitch (`C` through `B`).
@@ -91,9 +98,13 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | | Add9 |
 
 ### 2. Display Toggles
-* **Degrees / Note names:** Toggle scale/chord degrees (e.g., `1`, `♭3`, `5`, `♭7`) and note names independently to show combined labels (`1A`), notes only (`A`), degrees only (`1`), or dots only.
-* **Help:** Opens `manual.html` in a new tab. It must be in the same folder as the app.
-* **Theme (Auto / Light / Dark):** The switch in the bottom row sets the color theme (the manual uses the same choice). **Auto** (the default) follows your system or browser dark-mode setting; **Light** and **Dark** override it. Your choice is remembered in `localStorage` and is not part of saved config files.
+* **Labels:** Choose what the dots show: degrees and notes (`1A`), degrees only (`1`, `♭3`, `5`, `♭7`), notes only (`A`), or no labels.
+* **Play view:** Shows just the 8 slots and the neck, as large as fits, for playing along. Tap a slot or press `1`–`8` to switch chords; they can't be edited until you click **Edit**. **Load** opens a config file or an example without leaving Play view, and **Undo load** appears for 20 seconds in case it was the wrong one. If a capo, muted strings or another tuning is in use, the top line says so. A phone turned sideways shows the slots in one row with the whole neck below, and the screen stays on where the browser allows it. The app remembers which view you used last.
+
+* **Sharps and flats:** Notes are spelled to suit the scale or chord: E♭ major shows `E♭`, `A♭`, `B♭`, and E major shows `F♯`, `G♯`. For roots with two names (`C♯`/`D♭`), all 8 slots are considered together so that a progression uses one or the other. Some keys properly contain notes such as `E♯` (F♯ major) or `C♭` (G♭ major). Double sharps and flats are shown as the plain note (`A`, not `B♭♭`).
+* **Help** (in the **Menu**): Opens `manual.html` in a new tab. It must be in the same folder as the app.
+* **Left-handed neck:** This button in the **Menu** mirrors the neck and the fret slider, with the nut on the right and the low E still at the bottom. It's remembered in your browser like the theme, and isn't saved in configs, so a shared config looks right for everyone.
+* **Theme (Auto / Light / Dark):** The switch in the **Menu** sets the color theme (the manual uses the same choice). **Auto** (the default) follows your system or browser dark-mode setting; **Light** and **Dark** override it. Your choice is remembered in `localStorage` and is not part of saved config files.
 
 ### 3. Color Legend
 * **Blue:** Root note (`1`)
@@ -101,7 +112,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 * **Yellow:** Seventh degree (`7` / `♭7`)
 * **Teal:** Fifth degree (`5`, including on open/capoed strings) and other fretted scale/chord tones
 * **Grey:** Other open-string tones (e.g., `2`, `4`, `6`)
-* The colors were chosen to stay distinguishable for the common types of color blindness. With **Degrees** on, every dot is also labeled with its role (`1`, `♭3`, `5`, `♭7`), so color is never the only clue.
+* The colors were chosen to stay distinguishable for the common types of color blindness. With degrees shown (see **Labels**), every dot is also labeled with its role (`1`, `♭3`, `5`, `♭7`), so color is never the only clue.
 
 ### 4. Capo (Full & Per-String)
 * Click **Capo** to open the capo drawer (hidden when not in use):
@@ -111,7 +122,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 
 ### 5. Strings (Mute)
 * Click **Strings** to open the strings drawer and turn individual strings on or off. A muted string shows no markers: it is drawn dashed, with an `×` at the nut, as on a chord chart. The button shows how many strings are on (e.g. `Strings 5/6`).
-* **Shortcut:** click a string's name left of the nut to mute or unmute it.
+* **Shortcut:** click a string's name beside the nut to mute or unmute it.
 * **Bass (low 4):** shows only the low four strings. A 4-string bass in standard tuning (EADG) has the same notes as the guitar's low four strings, an octave lower, so this view works for bass.
 * **5-string:** hides the lowest string, for five-string setups such as Keith Richards' open G (**Open G** tuning with the low string removed).
 * **All on** turns every string back on. Muted strings are remembered in `localStorage` and saved in config files; they apply to all presets.
@@ -120,7 +131,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 * Two rows of 4 preset slots (**1–4** and **5–8**) let you switch chords/scales rapidly while practicing or improvising.
 * **Switch:** Click a slot or press keys **`1`–`8`** on your keyboard. The number keys are ignored while Shift, Ctrl, Alt, or Cmd is held, so browser shortcuts like `Ctrl+1` still work.
 * **Edit:** The selected slot is highlighted and holds the **Root** and **Type** menus. Changing either one, or the fret region, saves the change to that slot straight away; there is no separate save step. To try something without losing a slot, use a spare slot.
-* Presets and the selected slot persist in `localStorage`.
+* Presets and the selected slot persist in `localStorage`, as do the tuning and labels.
 
 ### 7. Fret Region Slider
 * Drag the left and right handles above the fretboard to focus on a specific fret box (`0–15`). This is the main way to use the app; see [Why a Fret Window?](#why-a-fret-window)
@@ -129,16 +140,33 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 * Click **Full neck** to reset back to `0–15`.
 
 ### 8. Save, Load & Reload Configs
-* **Save config:** Exports your tuning, custom tuning, capo setup, muted strings, toggles, fret region, and all 8 preset slots to a `.json` file.
+These are in the **Menu** at the top right. The name of the current config appears below the neck.
+* **Save config:** Exports your tuning, custom tuning, capo setup, muted strings, toggles, fret region, and all 8 preset slots to a `.json` file. Chrome and Edge on a computer let you choose the folder and name; other browsers, which don't offer that to web pages, ask for a name and save to your Downloads folder.
 * **Examples:** Loads one of the seven [example configs](#example-configs). They are built into the app, so the menu works even if you only have `guitar_neck.html`. You are asked to confirm first, because an example replaces your tuning, capo, strings and all 8 slots.
 * **Load config:** Loads a saved `.json` configuration (existing 4-slot config files are supported and keep defaults for slots `5–8`).
 * **Reload last:** Re-reads the last saved/loaded config file from disk (or restores the last saved snapshot from `localStorage`), undoing unsaved tweaks.
 
+### 9. Transpose
+* Click **Transpose** to move all 8 preset slots to a new key together, so a chord progression stays intact (e.g. C–F–G becomes E♭–A♭–B♭).
+* The panel reads **Change C to …**, where C is the selected slot's root. Pick the new key and every slot moves by the same distance.
+* Then choose what happens to the fret windows (shown with the actual frets for the selected slot):
+  * **Stay at frets 4–9** (the default): the windows stay put and the shapes change, so you learn the new key without moving your hand.
+  * **Same shapes, frets 7–12:** the windows slide with the key, so the fingerings stay the same. They go up or down, whichever is shorter and fits on the neck; if neither fits every slot, the button is grayed out. Full-neck windows don't move.
+* Tuning, capo and muted strings don't change. Open strings can't slide, so open-position shapes need a barre or a capo.
+* The button shows how far you've moved (e.g. `Transpose +3`), and **Original key** puts the key and the windows back. The count restarts when you load a config or refresh the page; the transposed slots themselves are remembered.
+* To change the key of just one slot, use its **Root** menu.
+* The new key is spelled correctly, with sharps or flats as needed (see [Display Toggles](#2-display-toggles)).
+
 ---
+
+### 10. Undo & Redo
+* **Undo** and **Redo** are at the top of the **Menu**, with a note saying what the last change was (e.g. `slot 3 type`). The menu stays open so you can step back several times. Shortcuts: `Ctrl+Z` and `Ctrl+Shift+Z` (or `Ctrl+Y`), or `Cmd+Z` and `Cmd+Shift+Z` on a Mac.
+* They cover slot edits, fret windows, tuning, capo, strings, labels, Transpose, and loading a config or example. Switching slots isn't a step, but Undo returns to the slot it changes. The theme and the left-handed view aren't included.
+* The last 100 changes are kept until you close or refresh the page.
 
 ## Example Configs
 
-Pick any of these from the **Examples** menu (or load the file with **Load config**), then use keys `1`–`8` to step through its presets.
+Pick any of these from **Menu → Examples** (or load the file with **Menu → Load config**), then use keys `1`–`8` to step through its presets.
 
 ### `Cowboy-chords.json`: the eight open "cowboy" chords
 The first chords most guitarists learn, all in open position (window `0–3`, standard tuning). Each preset shows every note of the chord in that window: the familiar open shape is there, along with extra notes you can add or leave out, such as the G on fret 3 of the low E string for a fuller C.
@@ -230,7 +258,7 @@ Config files are plain JSON, so you can write or edit them by hand. Pitches are 
 
 | `0` | `1` | `2` | `3` | `4` | `5` | `6` | `7` | `8` | `9` | `10` | `11` |
 |-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|------|------|
-| C | C♯ | D | D♯ | E | F | F♯ | G | G♯ | A | A♯ | B |
+| C | C♯/D♭ | D | D♯/E♭ | E | F | F♯/G♭ | G | G♯/A♭ | A | A♯/B♭ | B |
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -242,7 +270,7 @@ Config files are plain JSON, so you can write or edit them by hand. Pitches are 
 | `root` | number | Root pitch (`0`–`11`) |
 | `type` | string | Scale/chord name exactly as listed in [Available Types](#available-types) |
 | `minFret`, `maxFret` | numbers | Fret region, `0`–`15` |
-| `showDegrees`, `showNames` | booleans | Label toggles |
+| `showDegrees`, `showNames` | booleans | What the **Labels** menu shows |
 | `activePreset` | number or `null` | Preset slot to select on load, counted from `0` (slot 1) to `7` (slot 8). When set, that preset's root, type, and fret region replace the top-level values. If `null` (possible in files saved by older versions), the slot matching `root`, `type` and the fret region is selected; if none matches, slot 1 is selected |
 | `presets` | list of 8 objects | Each has `root`, `type`, `minFret`, and `maxFret` |
 
