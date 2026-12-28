@@ -6,7 +6,7 @@ A practice tool for improvising over chord changes. It shows scales, modes, and 
 
 A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's menu (**Menu → Help**).
 
-**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `Keith-open-G.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
+**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `C-diatonic-7ths.json`, `Keith-open-G.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-play-dark.png">
@@ -48,6 +48,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [manual.html](manual.html) | The player's manual, opened by **Menu → Help** in the app. A single file with the screenshots embedded; open it in a browser (GitHub shows its source code instead) |
 | [Adom-blues.json](Adom-blues.json) | Example config: A dominant blues practice set |
 | [C-diatonic.json](C-diatonic.json) | Example config: the diatonic chords of C major |
+| [C-diatonic-7ths.json](C-diatonic-7ths.json) | Example config: the diatonic 7th chords of C major |
 | [Keith-open-G.json](Keith-open-G.json) | Example config: Keith Richards-style 5-string open G |
 | [Cowboy-chords.json](Cowboy-chords.json) | Example config: the eight open "cowboy" chords |
 | [Bass-5-string-C-diatonic.json](Bass-5-string-C-diatonic.json) | Example config: the diatonic chords of C major on a 5-string bass |
@@ -142,7 +143,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 ### 8. Save, Load & Reload Configs
 These are in the **Menu** at the top right. The name of the current config appears below the neck.
 * **Save config:** Exports your tuning, custom tuning, capo setup, muted strings, toggles, fret region, and all 8 preset slots to a `.json` file. Chrome and Edge on a computer let you choose the folder and name; other browsers, which don't offer that to web pages, ask for a name and save to your Downloads folder.
-* **Examples:** Loads one of the seven [example configs](#example-configs). They are built into the app, so the menu works even if you only have `guitar_neck.html`. You are asked to confirm first, because an example replaces your tuning, capo, strings and all 8 slots.
+* **Examples:** Loads one of the eight [example configs](#example-configs). They are built into the app, so the menu works even if you only have `guitar_neck.html`. You are asked to confirm first, because an example replaces your tuning, capo, strings and all 8 slots.
 * **Load config:** Loads a saved `.json` configuration (existing 4-slot config files are supported and keep defaults for slots `5–8`).
 * **Reload last:** Re-reads the last saved/loaded config file from disk (or restores the last saved snapshot from `localStorage`), undoing unsaved tweaks.
 
@@ -211,6 +212,20 @@ Teaches how to play all seven diatonic triads of C major **with minimal hand mov
 | 6 | A Minor triad | vi |
 | 7 | B Diminished triad | vii° |
 | 8 | C Major scale | (the parent scale; loads as the active preset) |
+
+### `C-diatonic-7ths.json`: diatonic 7th chords of C major
+The same idea as `C-diatonic.json`, one step further: each chord adds its 7th, the sound of jazz and much pop. The window is again frets `4–9`. The 7th shows in yellow, so you can see which note turns each triad into a 7th chord. Only G7, the V chord, has a ♭7, which is what pulls it back to C.
+
+| Slot | Preset | Chord | Roman numeral |
+|------|--------|-------|---------------|
+| 1 | C Major 7th | Cmaj7 | Imaj7 |
+| 2 | D Minor 7th | Dm7 | ii7 |
+| 3 | E Minor 7th | Em7 | iii7 |
+| 4 | F Major 7th | Fmaj7 | IVmaj7 |
+| 5 | G Dominant 7th | G7 | V7 |
+| 6 | A Minor 7th | Am7 | vi7 |
+| 7 | B Half-dim 7th | Bm7♭5 | viiø7 |
+| 8 | C Major scale | | (the parent scale; loads as the active preset) |
 
 ### `Keith-open-G.json`: Keith Richards-style 5-string open G
 **Open G** tuning with the low string muted (G D G B D, low to high), the five-string setup Keith Richards uses on many Rolling Stones songs. Strumming the open strings gives a G chord, and a barre at fret 5 gives C. Keith's signature move is to add the IV chord on top of either one: the shape on frets 1–2 near the nut turns open G into C, and the same shape on frets 6–7 turns the fret-5 C into F.

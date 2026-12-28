@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tuning": "Standard (EADGBe)",
+  "customTuning": [4, 9, 2, 7, 11, 4],
+  "capos": [0, 0, 0, 0, 0, 0],
+  "mutedStrings": [false, false, false, false, false, false],
+  "root": 0,
+  "type": "Major scale",
+  "minFret": 4,
+  "maxFret": 9,
+  "showDegrees": true,
+  "showNames": true,
+  "activePreset": 7,
+  "presets": [
+    { "root": 0,  "type": "Major 7th",    "minFret": 4, "maxFret": 9 },
+    { "root": 2,  "type": "Minor 7th",    "minFret": 4, "maxFret": 9 },
+    { "root": 4,  "type": "Minor 7th",    "minFret": 4, "maxFret": 9 },
+    { "root": 5,  "type": "Major 7th",    "minFret": 4, "maxFret": 9 },
+    { "root": 7,  "type": "Dominant 7th", "minFret": 4, "maxFret": 9 },
+    { "root": 9,  "type": "Minor 7th",    "minFret": 4, "maxFret": 9 },
+    { "root": 11, "type": "Half-dim 7th", "minFret": 4, "maxFret": 9 },
+    { "root": 0,  "type": "Major scale",  "minFret": 4, "maxFret": 9 }
+  ]
+}

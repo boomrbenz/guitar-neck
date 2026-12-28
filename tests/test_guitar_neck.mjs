@@ -484,7 +484,7 @@ async function runTests() {
 
     // Suite 4c: Examples menu (configs built into the page)
     const embedded = await page.evaluate(() => EXAMPLE_CONFIGS);
-    assert.equal(embedded.length, 7, 'seven built-in examples');
+    assert.equal(embedded.length, 8, 'eight built-in examples');
     for (const ex of embedded) {
       const onDisk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', ex.file), 'utf8'));
       assert.deepEqual(ex.config, onDisk, `${ex.file} built into the page is out of date: run node tools/embed-examples.mjs`);
