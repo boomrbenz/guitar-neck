@@ -337,6 +337,26 @@
   .message-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1rem; }
   .message-actions button { font-size: 14px; padding: 8px 16px; }
 
+  /* Lessons: setups a teacher sends to a student, as a file or a link */
+  .lessons-panel { flex-direction: column; align-items: stretch; }
+  .lessons-head { font-size: 13px; color: var(--text2); line-height: 1.4; }
+  .lessons-head strong { color: var(--text); margin-right: 6px; }
+  .lessons-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .lessons-list li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .lesson-num { font-size: 12px; color: var(--text2); min-width: 1.6em; text-align: right; }
+  .lesson-name { flex: 1 1 160px; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .lessons-list li button:not(.lesson-name) { padding-left: 9px; padding-right: 9px; }
+  .lessons-panel button:disabled { opacity: 0.5; cursor: default; }
+  .lessons-note { font-size: 12px; color: var(--text2); }
+  .lessons-note[hidden], .lessons-panel button[hidden] { display: none; }
+  .lessons-actions { flex-wrap: wrap; }
+  /* Narrow screens: each name on its own row, with its buttons below it */
+  @media (max-width: 640px) {
+    .lesson-name { flex-basis: calc(100% - 1.6em - 6px); }
+    .lessons-list li { padding-bottom: 6px; border-bottom: 0.5px solid var(--border2); }
+    .lessons-list li button:not(.lesson-name) { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; }
+  }
+
   .neck-scroll { overflow-x: auto; padding-bottom: 4px; }
   /* The slider and the neck scale together (CSS zoom) so the handles stay over their frets. */
   .neck-stage { width: max-content; }
@@ -655,7 +675,7 @@ if (location.hostname === 'boomrbenz.github.io') {
         <button id="play-load" aria-expanded="false" aria-controls="play-load-panel" title="Load a config or an example">Load</button>
         <div id="play-load-panel" class="menu-panel" hidden>
           <button id="play-load-file">Choose a file…</button>
-          <hr>
+          <hr id="play-examples-hr">
           <div class="menu-note">Examples</div>
         </div>
       </div>
@@ -696,6 +716,7 @@ if (location.hostname === 'boomrbenz.github.io') {
         <button id="load-config">Load config</button>
         <button id="save-config">Save config</button>
         <button id="reload-config" disabled>Reload last</button>
+        <button id="lessons-button" title="Lessons: setups to send to a student">Lessons</button>
         <hr>
         <div class="menu-row">
           <button id="left-handed" aria-pressed="false" title="Mirror the neck, with the nut on the right">Left-handed neck</button>
@@ -725,6 +746,20 @@ if (location.hostname === 'boomrbenz.github.io') {
       <button id="transpose-done">Done</button>
     </div>
     <div id="transpose-note" class="transpose-note" hidden>Open strings don't move with the frets, so shapes that use them need a barre or a capo.</div>
+  </div>
+
+  <div id="lessons-panel" class="capo-panel lessons-panel" hidden>
+    <div class="lessons-head"><strong>Lessons</strong>Setups to send to a student, as one file or a link. The student finds them under <b>Load</b> in Play view.</div>
+    <ol id="lessons-list" class="lessons-list"></ol>
+    <div id="lessons-empty" class="lessons-note">No lessons yet. Set up the tuning and the 8 slots for a lesson, then click Add current setup.</div>
+    <div class="control-group lessons-actions">
+      <button id="lessons-add" title="Store the tuning, capo, strings, labels and all 8 slots as a lesson">Add current setup</button>
+      <button id="lessons-save" title="Save all the lessons in one file, to send to a student">Save lesson pack</button>
+      <button id="lessons-link" title="Copy a link that holds all the lessons">Copy link</button>
+      <button id="lessons-share" title="Send a link that holds all the lessons" hidden>Share…</button>
+      <button id="lessons-clear">Remove all</button>
+      <button id="lessons-done" style="margin-left:auto;">Done</button>
+    </div>
   </div>
 
   <div id="capo-panel" class="capo-panel" hidden>
@@ -2456,16 +2491,20 @@ async function saveConfigToFile() {
   }
   const name = await askFilename(lastFilename);
   if (!name) return;
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+  downloadFile(json, name);
+  await forgetFileHandle();
+  await rememberFile(null, name);
+  saveLastSnapshot(cfg);
+}
+
+// Save to the Downloads folder, for browsers that can't show a save window
+function downloadFile(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  await forgetFileHandle();
-  await rememberFile(null, name);
-  saveLastSnapshot(cfg);
 }
 
 async function loadConfigFromFile() {
@@ -2478,6 +2517,7 @@ async function loadConfigFromFile() {
       if (!handle) return;
       const file = await handle.getFile();
       const parsed = JSON.parse(await file.text());
+      if (isLessonPack(parsed)) return await receiveLessons(parsed, 'file');
       applyConfig(parsed);
       await rememberFile(handle, file.name);
       saveLastSnapshot(parsed);
@@ -2525,6 +2565,7 @@ async function loadPickedFile() {
   if (!file) return;
   try {
     const parsed = JSON.parse(await file.text());
+    if (isLessonPack(parsed)) return await receiveLessons(parsed, 'file');
     applyConfig(parsed);
     await forgetFileHandle();
     await rememberFile(null, file.name);
@@ -2586,22 +2627,29 @@ function showMessage(text, okLabel = 'OK', canCancel = false) {
   });
 }
 
-// Ask for a file name, for browsers that can't show a save window (Safari, Firefox,
-// phones). Resolves to a safe name ending in .json, or null if cancelled.
-async function askFilename(current) {
+// Ask for a line of text. Resolves to the text, or null if cancelled.
+async function askText(prompt, value, okLabel, label = prompt) {
   const input = document.getElementById('message-input');
-  input.value = current.replace(/\.json$/i, '');
+  input.value = value;
   input.hidden = false;
+  input.setAttribute('aria-label', label);
   input.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); document.getElementById('message-ok').click(); }
   };
-  const answer = showMessage('Save config as:', 'Save', true);
+  const answer = showMessage(prompt, okLabel, true);
   input.focus();
   input.select();
   const ok = await answer;
   input.hidden = true;
-  if (!ok) return null;
-  const name = input.value.replace(/\.json\s*$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/^[.\s]+|\s+$/g, '');
+  return ok ? input.value : null;
+}
+
+// Ask for a file name, for browsers that can't show a save window (Safari, Firefox,
+// phones). Resolves to a safe name ending in .json, or null if cancelled.
+async function askFilename(current, prompt = 'Save config as:') {
+  const typed = await askText(prompt, current.replace(/\.json$/i, ''), 'Save', 'File name');
+  if (typed === null) return null;
+  const name = typed.replace(/\.json\s*$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/^[.\s]+|\s+$/g, '');
   return name ? `${name}.json` : current;
 }
 
@@ -2622,8 +2670,296 @@ document.getElementById('examples').addEventListener('change', async function() 
   await undoableLoad(() => loadExample(ex));
 });
 
+// ── Lessons ────────────────────────────────────────────────────────────────
+// A teacher keeps a list of setups (lessons) and sends it to a student, either as one
+// file (a lesson pack) or as a link that holds the whole list. The student's copy is
+// kept in the browser and listed under Load in Play view. The lessons ride in the part
+// of the link after "#", which browsers never send to the website.
+const LESSONS_STORAGE_KEY = 'guitar_neck_lessons_v1';
+const LESSON_PACK_NAME_KEY = 'guitar_neck_lesson_pack_name_v1';
+const MAX_LESSONS = 50;
+const PUBLIC_APP_URL = 'https://boomrbenz.github.io/guitar-neck/guitar_neck.html';
+const LONG_LINK = 8000;           // characters; some apps cut off longer links
+const MAX_LINK_DATA = 1 << 20;    // bytes, once unpacked
+
+const cleanLessonName = (name) =>
+  String(name ?? '').replace(/[\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+
+function sanitizeLessons(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter(l => l && typeof l === 'object' && l.config && typeof l.config === 'object' && !Array.isArray(l.config))
+    .slice(0, MAX_LESSONS)
+    .map((l, i) => ({ name: cleanLessonName(l.name) || `Lesson ${i + 1}`, config: JSON.parse(JSON.stringify(l.config)) }));
+}
+
+let lessons = (() => {
+  try { return sanitizeLessons(JSON.parse(localStorage.getItem(LESSONS_STORAGE_KEY))); } catch { return []; }
+})();
+
+function saveLessons() {
+  try { localStorage.setItem(LESSONS_STORAGE_KEY, JSON.stringify(lessons)); } catch {}
+  renderLessons();
+}
+
+const isLessonPack = (obj) => Boolean(obj) && typeof obj === 'object' && Array.isArray(obj.lessons);
+const makeLessonPack = () => ({ version: 1, lessons: lessons.map(({ name, config }) => ({ name, config })) });
+const lessonFileName = (name) =>
+  `${name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/^[.\s]+|\s+$/g, '') || 'Lesson'}.json`;
+const countLessons = (n) => n === 1 ? '1 lesson' : `${n} lessons`;
+
+async function loadLesson(lesson) {
+  const cfg = JSON.parse(JSON.stringify(lesson.config));
+  applyConfig(cfg);
+  await forgetFileHandle();
+  await rememberFile(null, lessonFileName(lesson.name));
+  saveLastSnapshot(cfg);
+}
+
+// A lesson pack arrived, from a file or a link: show what's in it, then replace the
+// list and open the first lesson. Callers make this one Undo step.
+async function receiveLessons(pack, from) {
+  const incoming = sanitizeLessons(pack.lessons);
+  if (incoming.length === 0) {
+    await showMessage(`This ${from} has no lessons in it.`);
+    return;
+  }
+  const names = incoming.slice(0, 12).map((l, i) => `${i + 1}. ${l.name}`).join('\n') +
+    (incoming.length > 12 ? `\n… and ${incoming.length - 12} more` : '');
+  const replaces = lessons.length && JSON.stringify(incoming) !== JSON.stringify(lessons)
+    ? `\n\n${lessons.length === 1 ? 'It replaces the lesson' : `They replace the ${lessons.length} lessons`} in your list now.` : '';
+  const them = incoming.length === 1 ? 'it' : 'them';
+  if (!await showMessage(`This ${from} has ${countLessons(incoming.length)}:\n\n${names}\n\nAdd ${them} to the Load menu and open the first one?${replaces}`,
+    'Add lessons', true)) return;
+  lessons = incoming;
+  saveLessons();
+  await loadLesson(lessons[0]);
+}
+
+// ── Packing the lessons into a link ──
+function bytesToBase64Url(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+const base64UrlToBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+// "z" + compressed JSON where the browser can compress, else "j" + plain JSON
+async function encodeLessonPack(pack) {
+  const bytes = new TextEncoder().encode(JSON.stringify(pack));
+  if (window.CompressionStream) {
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      return 'z' + bytesToBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
+    } catch {}
+  }
+  return 'j' + bytesToBase64Url(bytes);
+}
+
+async function decodeLessonPack(text) {
+  let bytes = base64UrlToBytes(text.slice(1));
+  if (text[0] === 'z') {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const parts = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_LINK_DATA) { reader.cancel(); throw new Error('too large'); }
+      parts.push(value);
+    }
+    bytes = new Uint8Array(total);
+    let at = 0;
+    parts.forEach(p => { bytes.set(p, at); at += p.length; });
+  } else if (text[0] !== 'j' || bytes.length > MAX_LINK_DATA) {
+    throw new Error('not a lesson link');
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// A copy opened from disk has no address to share, so its links lead to the website
+const appAddress = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname : PUBLIC_APP_URL;
+const lessonLink = async () => `${appAddress()}#lessons=${await encodeLessonPack(makeLessonPack())}`;
+const longLinkNote = (url) => url.length > LONG_LINK
+  ? `\n\nIt's long (${url.length.toLocaleString()} characters), and some apps cut off long links. If it doesn't work for your student, send the file from Save lesson pack instead.` : '';
+
+async function copyLessonLink() {
+  const url = await lessonLink();
+  const n = countLessons(lessons.length);
+  try {
+    await navigator.clipboard.writeText(url);
+    await showMessage(`Link copied, with ${n}. Paste it into a text message or an email to your student.${longLinkNote(url)}`);
+    return;
+  } catch {}
+  // No clipboard (an older browser, or not allowed): show the link to copy by hand
+  const input = document.getElementById('message-input');
+  input.readOnly = true;
+  await askText(`Copy this link (${n}) and send it to your student:${longLinkNote(url)}`, url, 'Done', 'Lesson link');
+  input.readOnly = false;
+}
+
+async function shareLessonLink() {
+  const url = await lessonLink();
+  try {
+    await navigator.share({ title: 'Guitar neck lessons', url });
+  } catch (err) {
+    if (err?.name !== 'AbortError') await copyLessonLink();
+  }
+}
+
+async function saveLessonPack() {
+  const json = JSON.stringify(makeLessonPack(), null, 2);
+  let suggested = 'Lessons.json';
+  try { suggested = localStorage.getItem(LESSON_PACK_NAME_KEY) || suggested; } catch {}
+  const remember = (name) => { try { localStorage.setItem(LESSON_PACK_NAME_KEY, name); } catch {} };
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({ id: 'guitar-neck-lessons', suggestedName: suggested, types: PICKER_TYPES });
+      const writable = await handle.createWritable();
+      await writable.write(json);
+      await writable.close();
+      remember(handle.name);
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  const name = await askFilename(suggested, 'Save lesson pack as:');
+  if (!name) return;
+  downloadFile(json, name);
+  remember(name);
+}
+
+// Opened from a lesson link: offer its lessons, then take them out of the address so
+// that a refresh doesn't offer them again.
+async function openLessonLink() {
+  const m = location.hash.match(/^#lessons=([A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let pack;
+  try {
+    pack = await decodeLessonPack(m[1]);
+    if (!isLessonPack(pack)) throw new Error('not a lesson pack');
+  } catch {
+    await showMessage("This lesson link doesn't work. Part of it may have been cut off when it was sent: ask for the link again, or for the lesson pack file.");
+    return;
+  }
+  while (loadingConfig) await new Promise(r => setTimeout(r, 50)); // finish a load or undo first
+  await undoableLoad(() => receiveLessons(pack, 'link'));
+}
+window.addEventListener('hashchange', openLessonLink);
+
+// ── The Lessons panel and the Lessons part of Play view's Load list ──
+function renderLessons(focus = null) {
+  const list = document.getElementById('lessons-list');
+  list.replaceChildren();
+  lessons.forEach((lesson, i) => {
+    const li = document.createElement('li');
+    const num = document.createElement('span');
+    num.className = 'lesson-num';
+    num.textContent = `${i + 1}.`;
+    const open = document.createElement('button');
+    open.className = 'lesson-name';
+    open.textContent = lesson.name;
+    open.title = `Load "${lesson.name}"`;
+    open.addEventListener('click', () => undoableLoad(() => loadLesson(lesson)));
+    li.append(num, open);
+    const action = (label, title, run, disabled = false) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.disabled = disabled;
+      b.dataset.action = label;
+      b.addEventListener('click', run);
+      li.appendChild(b);
+    };
+    action('Update', `Replace "${lesson.name}" with the current setup`, async () => {
+      if (!await showMessage(`Replace the lesson "${lesson.name}" with the current setup?`, 'Replace', true)) return;
+      lesson.config = buildConfig();
+      saveLessons();
+    });
+    action('Rename', `Rename "${lesson.name}"`, async () => {
+      const name = cleanLessonName(await askText('Rename this lesson:', lesson.name, 'Rename', 'Lesson name'));
+      if (!name) return;
+      lesson.name = name;
+      saveLessons();
+    });
+    const move = (by) => () => {
+      lessons.splice(i, 1);
+      lessons.splice(i + by, 0, lesson);
+      saveLessons();
+      const row = list.children[i + by];
+      const same = row?.querySelector(`[data-action="${by < 0 ? 'Up' : 'Down'}"]`);
+      (same && !same.disabled ? same : row?.querySelector('.lesson-name'))?.focus();
+    };
+    action('Up', `Move "${lesson.name}" up`, move(-1), i === 0);
+    action('Down', `Move "${lesson.name}" down`, move(1), i === lessons.length - 1);
+    action('Remove', `Remove "${lesson.name}"`, async () => {
+      if (!await showMessage(`Remove the lesson "${lesson.name}"?`, 'Remove', true)) return;
+      lessons.splice(i, 1);
+      saveLessons();
+    });
+    list.appendChild(li);
+  });
+  const has = lessons.length > 0;
+  document.getElementById('lessons-empty').hidden = has;
+  document.getElementById('lessons-share').hidden = !navigator.share;
+  ['lessons-save', 'lessons-link', 'lessons-share', 'lessons-clear'].forEach(id => { document.getElementById(id).disabled = !has; });
+  document.getElementById('lessons-add').disabled = lessons.length >= MAX_LESSONS;
+  document.getElementById('lessons-button').textContent = has ? `Lessons (${lessons.length})` : 'Lessons';
+
+  const panel = document.getElementById('play-load-panel');
+  panel.querySelectorAll('.play-lesson').forEach(e => e.remove());
+  if (has) {
+    const before = document.getElementById('play-examples-hr');
+    const hr = document.createElement('hr');
+    const note = document.createElement('div');
+    note.className = 'menu-note';
+    note.textContent = 'Lessons';
+    const items = [hr, note, ...lessons.map(lesson => {
+      const b = document.createElement('button');
+      b.textContent = lesson.name;
+      b.addEventListener('click', () => {
+        showPlayLoad(false);
+        undoableLoad(() => loadLesson(lesson));
+      });
+      return b;
+    })];
+    items.forEach(e => { e.classList.add('play-lesson'); panel.insertBefore(e, before); });
+  }
+}
+
+document.getElementById('lessons-button').addEventListener('click', () => {
+  const panel = document.getElementById('lessons-panel');
+  panel.hidden = false;
+  panel.scrollIntoView({ block: 'nearest' });
+  (document.querySelector('#lessons-list .lesson-name') || document.getElementById('lessons-add')).focus();
+});
+document.getElementById('lessons-done').addEventListener('click', () => {
+  document.getElementById('lessons-panel').hidden = true;
+});
+document.getElementById('lessons-add').addEventListener('click', async () => {
+  const shown = document.getElementById('config-name').textContent;
+  const suggested = shown && !lessons.some(l => l.name === shown) ? shown : `Lesson ${lessons.length + 1}`;
+  const typed = await askText('Name this lesson:', suggested, 'Add lesson', 'Lesson name');
+  if (typed === null) return;
+  lessons.push({ name: cleanLessonName(typed) || suggested, config: buildConfig() });
+  saveLessons();
+});
+document.getElementById('lessons-save').addEventListener('click', saveLessonPack);
+document.getElementById('lessons-link').addEventListener('click', copyLessonLink);
+document.getElementById('lessons-share').addEventListener('click', shareLessonLink);
+document.getElementById('lessons-clear').addEventListener('click', async () => {
+  if (!await showMessage(`Remove all ${countLessons(lessons.length)}?`, 'Remove all', true)) return;
+  lessons = [];
+  saveLessons();
+});
+
 populateSelects();
 populateExamples();
+renderLessons();
 fitNeck();
 if (window.ResizeObserver) {
   // Fitting the neck changes the height of what is being observed, so react only to a
@@ -2658,6 +2994,7 @@ applyPreset((() => {
 })());
 recordStep(); // the starting point for Undo
 if (playView) applyPlayView();
+openLessonLink();
 </script>
 </body>
 </html>

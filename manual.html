@@ -265,20 +265,21 @@ if (location.hostname === 'boomrbenz.github.io') {
 <p>Knowing the target notes for each chord, in the position you're already playing in, is what makes it easier to follow the changes while improvising.</p>
 
 <h3 id="teachers">Teachers and students</h3>
-<p>A guitar teacher can prepare a config for a lesson, and the student can work entirely in Play view without learning the other controls.</p>
+<p>A guitar teacher can prepare a set of lessons and send them all at once, and the student can work entirely in Play view without learning the other controls.</p>
 <p><strong>The teacher:</strong></p>
 <ol>
-  <li>Set up a preset for each chord or scale in the lesson, with the fret window you want the student to use.</li>
-  <li>Choose <span class="ui">Save config</span> in the <span class="ui">Menu</span> and give it a clear name, such as <code>Lesson 3 blues in A</code>. The student sees the name in Play view.</li>
-  <li>Send the student the saved file and the link to the app.</li>
+  <li>For each lesson, set up a preset for each chord or scale, with the fret window you want the student to use.</li>
+  <li>Open <span class="ui">Menu</span> → <span class="ui">Lessons</span> and click <span class="ui">Add current setup</span>. Give the lesson a clear name, such as <code>Week 3: blues in A</code>; the student sees it. Repeat for the next lesson.</li>
+  <li>Click <span class="ui">Copy link</span> and paste the link into a text message or an email to the student. Or click <span class="ui">Save lesson pack</span> and send the file instead.</li>
 </ol>
 <p><strong>The student:</strong></p>
 <ol>
-  <li>Open the app and click <span class="ui">Play view</span>.</li>
-  <li>Click <span class="ui">Load</span>, then <span class="ui">Choose a file…</span>, and pick the teacher's file. This replaces the presets already in the app, but <span class="ui">Undo load</span> brings them back if you picked the wrong one.</li>
-  <li>Tap the chords as you practice. They can't be changed by accident here.</li>
-  <li>Next time, the app opens in Play view with the same lesson. For a new lesson, click <span class="ui">Load</span> again.</li>
+  <li>Open the link (or open the app, click <span class="ui">Load</span>, then <span class="ui">Choose a file…</span>, and pick the teacher's file).</li>
+  <li>The app lists the lessons. Tap <span class="ui">Add lessons</span>, and the first one opens.</li>
+  <li>Click <span class="ui">Play view</span>, and tap the chords as you practice. They can't be changed by accident here.</li>
+  <li>For the next lesson, click <span class="ui">Load</span>: the teacher's lessons are listed above the examples.</li>
 </ol>
+<p>See <a href="#lessons">Lessons</a> for more.</p>
 
 <h2 id="reading-the-neck">4. Reading the neck</h2>
 <p>
@@ -369,7 +370,7 @@ if (location.hostname === 'boomrbenz.github.io') {
 <ul>
   <li><span class="ui">Play view</span> hides everything except the eight presets and the neck, and makes them as large as will fit (see the picture at the top of this page). Set up your chords first, then switch to it to play along.</li>
   <li>Tap a preset, or press <kbd>1</kbd> to <kbd>8</kbd>, as the chords change. The presets can't be changed by accident.</li>
-  <li><span class="ui">Load</span> opens a config file or one of the examples without leaving Play view. It replaces all eight presets, so <span class="ui">Undo load</span> appears for 20 seconds afterwards. After that, you can still use <span class="ui">Undo</span> in the edit view's <span class="ui">Menu</span>.</li>
+  <li><span class="ui">Load</span> opens a config file, one of your teacher's <a href="#lessons">lessons</a> or one of the examples without leaving Play view. It replaces all eight presets, so <span class="ui">Undo load</span> appears for 20 seconds afterwards. After that, you can still use <span class="ui">Undo</span> in the edit view's <span class="ui">Menu</span>.</li>
   <li>If you're using a capo, another tuning or fewer strings, the line at the top says so.</li>
   <li>On a phone, turn it sideways to see all eight presets in one row with the whole neck below. The screen stays on while you play, if your browser allows it.</li>
   <li>Click <span class="ui">Edit</span> to bring back the controls. The app opens in the view you used last.</li>
@@ -385,11 +386,22 @@ if (location.hostname === 'boomrbenz.github.io') {
   <li><span class="ui">Reload last</span> goes back to the last config you saved or loaded, undoing any changes since.</li>
 </ul>
 
+<h3 id="lessons">Lessons</h3>
+<p>A list of setups, each with a name, that a teacher sends to a student as one file or a link. The student finds them under <span class="ui">Load</span> in Play view.</p>
+<ul>
+  <li>Open <span class="ui">Menu</span> → <span class="ui">Lessons</span>. <span class="ui">Add current setup</span> stores the tuning, capo, strings, labels and all eight presets as a lesson, under a name you type.</li>
+  <li>Click a lesson's name to load it. <span class="ui">Update</span> replaces it with the current setup; <span class="ui">Rename</span>, <span class="ui">Up</span>, <span class="ui">Down</span> and <span class="ui">Remove</span> do what they say. The list is kept in your browser.</li>
+  <li><span class="ui">Save lesson pack</span> saves all the lessons in one file. <span class="ui">Copy link</span> copies a web address that holds them all, and <span class="ui">Share…</span> (on phones, tablets and some computers) opens the share menu. A link made in a downloaded copy of the app leads to the online version.</li>
+  <li>Opening the link, or loading the file with <span class="ui">Load</span> or <span class="ui">Load config</span>, shows the lessons and asks before adding them. They replace any lessons already in the list, and the first one opens; <span class="ui">Undo load</span> goes back to what you had.</li>
+  <li>The lessons stay until a new set replaces them. They're kept in the browser, so on a second device, open the link there too.</li>
+  <li>A link with a few lessons is a few hundred characters long. For a very large set, send the file: some apps cut off very long links.</li>
+</ul>
+
 <h3 id="undo">Undo and redo</h3>
 <ul>
   <li><span class="ui">Undo</span> and <span class="ui">Redo</span> are at the top of the <span class="ui">Menu</span>, with a note saying what the last change was. The menu stays open, so you can step back several times.</li>
   <li>On a keyboard, press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> to redo (<kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd> on a Mac).</li>
-  <li>You can undo any change to your setup, including Transpose and loading a config or example. Switching presets isn't a step, but Undo takes you to the preset it changes.</li>
+  <li>You can undo any change to your setup, including Transpose and loading a config, example or lesson. The list of lessons isn't part of Undo. Switching presets isn't a step, but Undo takes you to the preset it changes.</li>
   <li>The last 100 changes are kept until you close or refresh the page.</li>
 </ul>
 
@@ -520,7 +532,7 @@ if (location.hostname === 'boomrbenz.github.io') {
 <ul>
   <li><strong>Your settings live in your browser.</strong> Presets, tuning, capo, strings, labels and theme are remembered between visits, but clearing your browser's history or site data resets them, and a different browser starts fresh. Save a config to keep a setup safe.</li>
   <li><strong>On a phone.</strong> Turn the phone sideways to see the whole neck. Held upright, the neck scrolls sideways and jumps to your fret window when you pick a preset or let go of a slider handle; swipe the neck to look outside the window.</li>
-  <li><strong>Privacy.</strong> The app never sends your settings anywhere. The online version counts visits anonymously with <a href="https://www.goatcounter.com">GoatCounter</a> (no cookies, nothing that identifies you); a downloaded copy counts nothing and never goes online.</li>
+  <li><strong>Privacy.</strong> The app never sends your settings anywhere, and a lesson link carries its lessons in the part after <code>#</code>, which browsers never send to the website. The online version counts visits anonymously with <a href="https://www.goatcounter.com">GoatCounter</a> (no cookies, nothing that identifies you); a downloaded copy counts nothing and never goes online.</li>
   <li><strong>Help shows "file not found".</strong> Put <code>manual.html</code> in the same folder as <code>guitar_neck.html</code>.</li>
   <li><strong>A config won't load.</strong> Make sure it's a <code>.json</code> file saved by this app, or written to the format in <a href="#config-format">Appendix B</a>. Configs from older versions of the app load fine; anything they don't include is left at its default.</li>
   <li><strong>Printing.</strong> This manual prints cleanly from your browser's Print command, and can be saved as a PDF from there.</li>
@@ -562,6 +574,7 @@ if (location.hostname === 'boomrbenz.github.io') {
   <tr><td><code>activePreset</code></td><td>number or <code>null</code></td><td>The preset to select on load, from <code>0</code> (preset 1) to <code>7</code> (preset 8). When set, that preset's root, type and fret window are used instead of the values above. Files saved by older versions may have <code>null</code> here: then the preset matching the values above is selected, or preset 1 if none matches.</td></tr>
   <tr><td><code>presets</code></td><td>list of 8</td><td>Each has <code>root</code>, <code>type</code>, <code>minFret</code> and <code>maxFret</code>.</td></tr>
 </table>
+<p>A lesson pack holds several configs, each with a name: <code>{ "version": 1, "lessons": [ { "name": "Week 1", "config": { … } } ] }</code>.</p>
 
 <h2 id="license">License</h2>
 <p>

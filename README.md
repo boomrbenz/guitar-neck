@@ -144,8 +144,9 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 These are in the **Menu** at the top right. The name of the current config appears below the neck.
 * **Save config:** Exports your tuning, custom tuning, capo setup, muted strings, toggles, fret region, and all 8 preset slots to a `.json` file. Chrome and Edge on a computer let you choose the folder and name; other browsers, which don't offer that to web pages, ask for a name and save to your Downloads folder.
 * **Examples:** Loads one of the eight [example configs](#example-configs). They are built into the app, so the menu works even if you only have `guitar_neck.html`. You are asked to confirm first, because an example replaces your tuning, capo, strings and all 8 slots.
-* **Load config:** Loads a saved `.json` configuration (existing 4-slot config files are supported and keep defaults for slots `5–8`).
+* **Load config:** Loads a saved `.json` configuration (existing 4-slot config files are supported and keep defaults for slots `5–8`). It also opens a lesson pack (see [Lessons](#11-lessons-for-teachers)).
 * **Reload last:** Re-reads the last saved/loaded config file from disk (or restores the last saved snapshot from `localStorage`), undoing unsaved tweaks.
+* **Lessons:** Opens the Lessons panel (see [Lessons](#11-lessons-for-teachers)).
 
 ### 9. Transpose
 * Click **Transpose** to move all 8 preset slots to a new key together, so a chord progression stays intact (e.g. C–F–G becomes E♭–A♭–B♭).
@@ -162,8 +163,24 @@ These are in the **Menu** at the top right. The name of the current config appea
 
 ### 10. Undo & Redo
 * **Undo** and **Redo** are at the top of the **Menu**, with a note saying what the last change was (e.g. `slot 3 type`). The menu stays open so you can step back several times. Shortcuts: `Ctrl+Z` and `Ctrl+Shift+Z` (or `Ctrl+Y`), or `Cmd+Z` and `Cmd+Shift+Z` on a Mac.
-* They cover slot edits, fret windows, tuning, capo, strings, labels, Transpose, and loading a config or example. Switching slots isn't a step, but Undo returns to the slot it changes. The theme and the left-handed view aren't included.
+* They cover slot edits, fret windows, tuning, capo, strings, labels, Transpose, and loading a config, example or lesson. Switching slots isn't a step, but Undo returns to the slot it changes. The theme, the left-handed view and the lesson list aren't included.
 * The last 100 changes are kept until you close or refresh the page.
+
+### 11. Lessons (for Teachers)
+A teacher can put together a list of lessons and send them all to a student at once, as one file or as a link. The student finds them under **Load** in Play view, ready to tap.
+
+**The teacher** opens **Menu → Lessons**:
+* **Add current setup** stores the tuning, capo, strings, labels and all 8 slots as a lesson, under a name you type (such as `Week 3: ii–V–I in C`). The student sees the name.
+* Click a lesson's name to load it. **Update** replaces it with the current setup, and **Rename**, **Up**, **Down** and **Remove** do what they say. The list is kept in your browser.
+* **Save lesson pack** saves all the lessons in one `.json` file, to send by email or a shared folder.
+* **Copy link** copies a web address that holds all the lessons, to paste into a text message or an email. **Share…** (on phones, tablets and some computers) opens the device's share menu. A link from a downloaded copy of the app leads to the website, [boomrbenz.github.io/guitar-neck](https://boomrbenz.github.io/guitar-neck/).
+
+**The student** opens the link, or loads the file with **Load** (in Play view) or **Load config** (in the Menu). The app lists the lessons and asks before adding them. It then opens the first one; **Undo load** goes back. From then on, the lessons are listed under **Load** in Play view, above the examples, until a new pack replaces them.
+
+* The lessons are kept in the browser, so a student who uses a phone and a laptop opens the link on each.
+* Links stay short: about 700 characters for 4 lessons. If one gets very long (over 8,000 characters, roughly 40 lessons), the app suggests sending the file instead, as some apps cut off very long links.
+* The lessons ride in the part of the link after `#`, which browsers never send to the website. Neither GitHub nor the visit counter sees them.
+* Undo doesn't change the lesson list.
 
 ## Example Configs
 
@@ -289,6 +306,14 @@ Config files are plain JSON, so you can write or edit them by hand. Pitches are 
 | `activePreset` | number or `null` | Preset slot to select on load, counted from `0` (slot 1) to `7` (slot 8). When set, that preset's root, type, and fret region replace the top-level values. If `null` (possible in files saved by older versions), the slot matching `root`, `type` and the fret region is selected; if none matches, slot 1 is selected |
 | `presets` | list of 8 objects | Each has `root`, `type`, `minFret`, and `maxFret` |
 
+A **lesson pack** (see [Lessons](#11-lessons-for-teachers)) holds several configs, each with a name:
+
+```json
+{ "version": 1, "lessons": [ { "name": "Week 1: open chords", "config": { "version": 1, "tuning": "Standard (EADGBe)", "...": "..." } } ] }
+```
+
+A lesson link holds the same pack after `#lessons=`, compressed (`z`, then raw DEFLATE) or not (`j`), and then in base64url.
+
 ---
 
 ## Testing
@@ -307,7 +332,7 @@ The app itself does not depend on anything in `tests/`.
 
 ## Privacy
 
-The app never sends your settings or presets anywhere; they stay in your browser. The hosted site counts visits anonymously with [GoatCounter](https://www.goatcounter.com) (no cookies, no personal data). The counter runs only on `boomrbenz.github.io`, so a downloaded copy counts nothing and never goes online.
+The app never sends your settings or presets anywhere; they stay in your browser. Lesson links carry their lessons after the `#`, which browsers never send to the website. The hosted site counts visits anonymously with [GoatCounter](https://www.goatcounter.com) (no cookies, no personal data). The counter runs only on `boomrbenz.github.io`, so a downloaded copy counts nothing and never goes online.
 
 ---
 

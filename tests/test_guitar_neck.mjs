@@ -1084,6 +1084,176 @@ async function runTests() {
       await lc.close();
     }
 
+    // Suite 4k: Lessons: a teacher builds a list and sends it as a link or a file
+    const origin = new URL(url).origin;
+    const tc = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+    await tc.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    const te = await tc.newPage();
+    te.on('pageerror', err => runtimeErrors.push(`pageerror (teacher): ${err.message}`));
+    const message = async (p, text) => { try { await p.locator('#message-text', { hasText: text }).waitFor({ timeout: 5000 }); } catch (e) { throw new Error('wanted ' + text + ', open=' + await p.evaluate(() => document.getElementById('message').open) + ' text=' + await p.locator('#message-text').innerText() + ' hash=' + await p.evaluate(() => location.hash.slice(0, 30)) + ' errors=' + runtimeErrors.join(' | ')); } return p.locator('#message-text').innerText(); };
+    const answer = (p, ok) => p.click(ok ? '#message-ok' : '#message-cancel');
+    const lessonNames = (p) => p.locator('#lessons-list .lesson-name').allTextContents();
+    await te.goto(url);
+    await openMenu(te);
+    assert.equal(await te.locator('#lessons-button').textContent(), 'Lessons');
+    await te.click('#lessons-button');
+    assert.equal(await te.locator('#lessons-panel').isVisible(), true);
+    assert.equal(await te.locator('#lessons-empty').isVisible(), true);
+    for (const id of ['#lessons-save', '#lessons-link', '#lessons-clear']) assert.equal(await te.locator(id).isDisabled(), true, `${id} needs a lesson`);
+    // Add three: the suggested name is the config's name, which can be typed over
+    const picks = ['C-diatonic.json', 'Keith-open-G.json', 'Cowboy-chords.json'].map(f => embedded.find(x => x.file === f));
+    for (const [i, ex] of picks.entries()) {
+      await te.evaluate((f) => loadExample(EXAMPLE_CONFIGS.find(x => x.file === f)), ex.file);
+      await te.click('#lessons-add');
+      await message(te, 'Name this lesson');
+      assert.equal(await te.locator('#message-input').inputValue(), ex.file.replace(/\.json$/, ''));
+      if (i === 2) await te.keyboard.type('  Week 3: <b>open</b>\tchords  ');
+      await te.keyboard.press('Enter');
+    }
+    assert.deepEqual(await lessonNames(te), ['C-diatonic', 'Keith-open-G', 'Week 3: <b>open</b> chords']);
+    assert.equal(await te.locator('#lessons-button').textContent(), 'Lessons (3)');
+    assert.deepEqual(await te.evaluate(() => lessons.map(l => l.config.presets)), picks.map(ex => ex.config.presets));
+    // Cancel adds nothing; reorder, rename, update, and a cancelled remove
+    await te.click('#lessons-add');
+    await answer(te, false);
+    await te.locator('#lessons-list li').nth(0).locator('[data-action="Down"]').click();
+    assert.deepEqual(await lessonNames(te), ['Keith-open-G', 'C-diatonic', 'Week 3: <b>open</b> chords']);
+    assert.equal(await te.evaluate(() => document.activeElement.dataset.action), 'Down', 'focus follows the moved lesson');
+    await te.locator('#lessons-list li').nth(2).locator('[data-action="Up"]').click();
+    assert.deepEqual(await lessonNames(te), ['Keith-open-G', 'Week 3: <b>open</b> chords', 'C-diatonic']);
+    await te.locator('#lessons-list li').nth(0).locator('[data-action="Rename"]').click();
+    await message(te, 'Rename this lesson');
+    await te.keyboard.type('Open G riffs');
+    await te.keyboard.press('Enter');
+    await te.evaluate(() => applyConfig({ ...EXAMPLE_CONFIGS[1].config, tuning: 'DADGAD' }));
+    await te.locator('#lessons-list li').nth(2).locator('[data-action="Update"]').click();
+    await message(te, 'Replace the lesson "C-diatonic"');
+    await answer(te, true);
+    assert.deepEqual(await te.evaluate(() => lessons[2].config), await te.evaluate(() => buildConfig()));
+    await te.locator('#lessons-list li').nth(1).locator('[data-action="Remove"]').click();
+    await answer(te, false);
+    assert.deepEqual(await lessonNames(te), ['Open G riffs', 'Week 3: <b>open</b> chords', 'C-diatonic']);
+    const teacherLessons = await te.evaluate(() => lessons);
+    await te.reload();
+    assert.deepEqual(await te.evaluate(() => lessons), teacherLessons, 'the list is remembered');
+    // Copy link
+    await openMenu(te);
+    await te.click('#lessons-button');
+    await te.click('#lessons-link');
+    assert.ok((await message(te, 'Link copied')).includes('3 lessons'));
+    await answer(te, true);
+    const link = await te.evaluate(() => navigator.clipboard.readText());
+    assert.ok(link.startsWith(`${url}#lessons=z`), link.slice(0, 80));
+    assert.ok(link.length < 2500, `a short link for 3 lessons: ${link.length}`);
+    // Without the clipboard the link is shown to copy by hand
+    await te.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('no'); } } }); });
+    await te.click('#lessons-link');
+    await message(te, 'Copy this link (3 lessons)');
+    assert.equal(await te.locator('#message-input').inputValue(), link);
+    assert.deepEqual(await te.evaluate(() => { const i = document.getElementById('message-input'); return [i.selectionStart, i.selectionEnd, i.readOnly]; }), [0, link.length, true], 'selected, ready to copy');
+    await answer(te, true);
+    assert.equal(await te.locator('#message-input').isHidden(), true);
+    // Save lesson pack, as a download
+    await te.evaluate(() => { window.showSaveFilePicker = undefined; });
+    await te.click('#lessons-save');
+    assert.equal(await te.locator('#message-input').inputValue(), 'Lessons');
+    await te.keyboard.type('Term 1');
+    const [packDl] = await Promise.all([te.waitForEvent('download'), te.keyboard.press('Enter')]);
+    assert.equal(packDl.suggestedFilename(), 'Term 1.json');
+    const packText = fs.readFileSync(await packDl.path(), 'utf8');
+    assert.deepEqual(JSON.parse(packText), { version: 1, lessons: teacherLessons });
+    // A link made where the browser can't compress still works
+    const plainLink = await te.evaluate(async () => { window.CompressionStream = undefined; return lessonLink(); });
+    assert.ok(plainLink.startsWith(`${url}#lessons=j`));
+
+    // The student opens the link
+    const sc = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+    const st = await sc.newPage();
+    st.on('pageerror', err => runtimeErrors.push(`pageerror (student): ${err.message}`));
+    await st.goto(url);
+    const setup0 = await st.evaluate(() => captureState().key);
+    await st.goto(link);
+    const offer = await message(st, 'This link has 3 lessons');
+    assert.ok(offer.includes('1. Open G riffs\n2. Week 3: <b>open</b> chords\n3. C-diatonic'), offer);
+    assert.ok(!offer.includes('replace'), 'nothing to replace yet');
+    await answer(st, false);
+    assert.equal(await st.evaluate(() => lessons.length), 0);
+    assert.equal(await st.evaluate(() => captureState().key), setup0, 'Cancel changes nothing');
+    assert.equal(await st.evaluate(() => location.hash), '', 'the lessons leave the address');
+    await st.goto(link);
+    await message(st, 'This link has 3 lessons');
+    await answer(st, true);
+    await st.waitForFunction(() => document.getElementById('config-name').textContent === 'Open G riffs');
+    assert.deepEqual(await st.evaluate(() => lessons), teacherLessons);
+    assert.deepEqual(await st.evaluate(() => presets), teacherLessons[0].config.presets);
+    assert.equal(await st.evaluate(() => document.getElementById('tuning').value), teacherLessons[0].config.tuning);
+    await st.reload();
+    await st.waitForTimeout(200);
+    assert.equal(await st.evaluate(() => document.getElementById('message').open), false, 'not offered again after a refresh');
+    assert.deepEqual(await st.evaluate(() => lessons), teacherLessons, 'kept');
+    // In Play view, Load lists the lessons above the examples
+    await st.click('#play-button');
+    await st.click('#play-load');
+    const loadList = await st.evaluate(() => [...document.querySelectorAll('#play-load-panel > *')].filter(e => e.offsetParent).map(e => e.textContent));
+    assert.deepEqual(loadList.slice(0, 7), ['Choose a file…', '', 'Lessons', 'Open G riffs', 'Week 3: <b>open</b> chords', 'C-diatonic', '']);
+    assert.equal(loadList[7], 'Examples');
+    await checkReadable(st, 'Load list with lessons');
+    const before3 = await st.evaluate(() => captureState().key);
+    await st.locator('#play-load-panel button', { hasText: 'C-diatonic' }).first().click();
+    await st.waitForFunction(() => document.getElementById('play-status').textContent.startsWith('C-diatonic · DADGAD'));
+    assert.deepEqual(await st.evaluate(() => presets), teacherLessons[2].config.presets);
+    await st.click('#play-undo');
+    await st.waitForFunction((k) => captureState().key === k, before3); // the link below waits for the rest of the undo
+    // The plain link works too, and an existing different list is mentioned
+    await st.evaluate(() => { lessons = [{ name: 'Old', config: EXAMPLE_CONFIGS[0].config }]; saveLessons(); });
+    await st.goto(plainLink);
+    assert.ok((await message(st, 'This link has 3 lessons')).includes('It replaces the lesson in your list now.'));
+    await answer(st, true);
+    await st.waitForFunction(() => lessons.length === 3);
+    assert.deepEqual(await st.evaluate(() => lessons), teacherLessons);
+    // A link opened while the app is already open
+    await st.evaluate((h) => { location.hash = h; }, new URL(link).hash);
+    await message(st, 'This link has 3 lessons');
+    await answer(st, false);
+    // A damaged link
+    await st.goto(link.slice(0, link.length - 40));
+    await message(st, "This lesson link doesn't work");
+    await answer(st, true);
+    assert.deepEqual(await st.evaluate(() => lessons), teacherLessons, 'a damaged link changes nothing');
+    await sc.close();
+
+    // Another student gets the file instead, and loads it with Load config
+    const fc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const fs2 = await fc.newPage();
+    fs2.on('pageerror', err => runtimeErrors.push(`pageerror (pack file): ${err.message}`));
+    await fs2.goto(url);
+    await fs2.evaluate(() => { window.showOpenFilePicker = undefined; });
+    const fileSetup0 = await fs2.evaluate(() => captureState().key);
+    for (const ok of [false, true]) {
+      await openMenu(fs2);
+      const [chooser] = await Promise.all([fs2.waitForEvent('filechooser'), fs2.click('#load-config')]);
+      await chooser.setFiles({ name: 'Term 1.json', mimeType: 'application/json', buffer: Buffer.from(packText) });
+      await message(fs2, 'This file has 3 lessons');
+      await answer(fs2, ok);
+    }
+    await fs2.waitForFunction(() => document.getElementById('config-name').textContent === 'Open G riffs');
+    assert.deepEqual(await fs2.evaluate(() => lessons), teacherLessons);
+    assert.equal(await fs2.evaluate(() => document.getElementById('undo-note').textContent), 'Last change: load Open G riffs');
+    await fs2.keyboard.press('Control+z');
+    await fs2.waitForFunction((k) => captureState().key === k && !loadingConfig, fileSetup0);
+    await openMenu(fs2);
+    assert.equal(await fs2.locator('#lessons-button').textContent(), 'Lessons (3)');
+    await fs2.click('#lessons-button');
+    await fs2.locator('#lessons-list .lesson-name').nth(1).click();
+    await fs2.waitForFunction(() => document.getElementById('config-name').textContent === 'Week 3- -b-open--b- chords');
+    await fs2.click('#lessons-clear');
+    await answer(fs2, true);
+    assert.equal(await fs2.evaluate(() => lessons.length), 0);
+    assert.equal(await fs2.locator('#play-load-panel .play-lesson').count(), 0);
+    await assertInvariants(fs2, 'after lessons');
+    await fc.close();
+    await tc.close();
+
     // Suite 5: Seeded Random-Walk Fuzzing (150 transitions)
     const rand = makePrng(20261206);
     const allPatternKeys = Object.keys(PATTERNS_FOR_FUZZ());
@@ -1289,7 +1459,7 @@ async function runTests() {
     }
 
     assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
-    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, transpose, saving, note spelling, undo, left-handed neck, Play view, lessons, 150-step random-walk fuzzing, window resizing, and phone layouts.');
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, transpose, saving, note spelling, undo, left-handed neck, Play view, lessons, lesson packs and links, 150-step random-walk fuzzing, window resizing, and phone layouts.');
   } finally {
     await browser.close();
     server.close();
