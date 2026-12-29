@@ -332,7 +332,13 @@ The app itself does not depend on anything in `tests/`.
 
 ## Privacy
 
-The app never sends your settings or presets anywhere; they stay in your browser. Lesson links carry their lessons after the `#`, which browsers never send to the website. The hosted site counts visits anonymously with [GoatCounter](https://www.goatcounter.com) (no cookies, no personal data). The counter runs only on `boomrbenz.github.io`, so a downloaded copy counts nothing and never goes online.
+The app never sends your settings or presets anywhere; they stay in your browser. Lesson links carry their lessons after the `#`, which browsers never send to the website. The hosted site counts visits anonymously with [GoatCounter](https://www.goatcounter.com) (no cookies, nothing that identifies you; it records the page, the referring site, the browser and screen size, and the country, which is worked out from the IP address; the IP address itself is not stored). The online version is served by GitHub Pages, which may log requests as described in [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). The counter runs only on `boomrbenz.github.io`, so a downloaded copy counts nothing and never goes online.
+
+---
+
+## Disclaimer
+
+Guitar Neck Visualization is a free learning tool, provided **as is**, without any warranty of any kind, express or implied, including any warranty that it is accurate, fit for a particular purpose, or free of errors. You use it at your own risk. To the fullest extent permitted by law, the author is not liable for any loss or damage arising from its use or from being unable to use it, including lost settings, lessons or files. Nothing here limits any right that the law where you live does not allow to be limited.
 
 ---
 
