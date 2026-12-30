@@ -1197,6 +1197,9 @@ async function runTests() {
     const loadList = await st.evaluate(() => [...document.querySelectorAll('#play-load-panel > *')].filter(e => e.offsetParent).map(e => e.textContent));
     assert.deepEqual(loadList.slice(0, 7), ['Choose a file…', '', 'Lessons', 'Open G riffs', 'Week 3: <b>open</b> chords', 'C-diatonic', '']);
     assert.equal(loadList[7], 'Examples');
+    assert.match(loadList.at(-1), /© 2026 boomrbenz[\s\S]*no warranty[\s\S]*Disclaimer[\s\S]*Privacy/, 'the copyright line ends the Load list');
+    assert.deepEqual(await st.evaluate(() => [...document.querySelectorAll('#play-legal a')].map(a => a.getAttribute('href'))),
+      ['https://www.gnu.org/licenses/gpl-3.0.html', 'manual.html#disclaimer', 'manual.html#privacy']);
     await checkReadable(st, 'Load list with lessons');
     const before3 = await st.evaluate(() => captureState().key);
     await st.locator('#play-load-panel button', { hasText: 'C-diatonic' }).first().click();
@@ -1253,6 +1256,51 @@ async function runTests() {
     await assertInvariants(fs2, 'after lessons');
     await fc.close();
     await tc.close();
+
+    // Suite 4l: Hostile configs and the Content Security Policy
+    const hc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await hc.addInitScript(() => {
+      window.cspViolations = [];
+      document.addEventListener('securitypolicyviolation', e => window.cspViolations.push(e.violatedDirective + ' ' + e.blockedURI));
+    });
+    const hp = await hc.newPage();
+    hp.on('pageerror', err => runtimeErrors.push(`pageerror (hostile config): ${err.message}`));
+    await hp.goto(url);
+    const policy = await hp.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '');
+    assert.match(policy, /script-src 'self' 'unsafe-inline' https:\/\/gc\.zgo\.at;/);
+    assert.match(policy, /connect-src https:\/\/guitar-neck\.goatcounter\.com;/);
+    const counter = fs.readFileSync(HTML_PATH, 'utf8').match(/gc\.src = '([^']+)'[\s\S]*?gc\.integrity = '([^']+)'/);
+    assert.ok(counter && counter[1] === 'https://gc.zgo.at/count.v5.js' && /^sha384-[A-Za-z0-9+/]{64}$/.test(counter[2]), 'the counter script is pinned and checked');
+    const manualSrc = fs.readFileSync(path.join(__dirname, '..', 'manual.html'), 'utf8');
+    assert.ok(manualSrc.includes(policy) && manualSrc.includes(counter[2]), 'the manual has the same policy and counter check');
+    // Names every object inherits must not pass as a chord, scale or tuning
+    const bad = { version: 1, tuning: 'constructor', type: 'toString', activePreset: 0,
+      presets: [{ root: 0, type: 'constructor', minFret: 0, maxFret: 5 }, { root: 2, type: '__proto__' }, { root: 4, type: 'hasOwnProperty' }, { root: 5, type: 'Major triad' }] };
+    const badLink = await hp.evaluate(async (cfg) => `${appAddress()}#lessons=${await encodeLessonPack({ version: 1, lessons: [{ name: 'Bad', config: cfg }] })}`, bad);
+    await hp.goto(badLink.replace(/^.*#/, url + '#'));
+    await message(hp, 'This link has 1 lesson');
+    await answer(hp, true);
+    await hp.waitForFunction(() => document.getElementById('config-name').textContent === 'Bad');
+    const checkSane = async (label) => {
+      const s = await hp.evaluate(() => ({ types: presets.map(p => p.type), tuning: document.getElementById('tuning').value,
+        dots: document.querySelectorAll('#neck circle[r="14"]').length }));
+      assert.deepEqual(s.types.slice(0, 4), ['Pentatonic minor', 'Minor 7th', 'Minor 7th', 'Major triad'], `${label}: ${JSON.stringify(s)}`);
+      assert.equal(s.tuning, 'Standard (EADGBe)', label);
+      assert.ok(s.dots > 0, `${label}: the neck is drawn`);
+      await assertInvariants(hp, label);
+    };
+    await checkSane('hostile lesson');
+    await hp.reload();
+    await checkSane('hostile lesson after a reload');
+    // A copy whose storage was already damaged works again
+    await hp.evaluate((k) => localStorage.setItem(k, JSON.stringify([{ root: 0, type: 'constructor', minFret: 0, maxFret: 5 }, { root: 2, type: 'toString' }, { root: 4, type: 'valueOf' }, { root: 5, type: 'Major triad' }])), 'guitar_neck_presets_v1');
+    await hp.reload();
+    await checkSane('damaged storage');
+    // The policy is in force: a request to any other site is refused
+    assert.equal(await hp.evaluate(() => window.cspViolations.length), 0, 'nothing the app does breaks the policy');
+    assert.equal(await hp.evaluate(() => fetch('https://example.com/').then(() => 'sent', () => 'blocked')), 'blocked');
+    assert.ok(await hp.evaluate(() => window.cspViolations.some(v => v.startsWith('connect-src'))), 'the request was refused by the policy');
+    await hc.close();
 
     // Suite 5: Seeded Random-Walk Fuzzing (150 transitions)
     const rand = makePrng(20261206);
@@ -1459,7 +1507,7 @@ async function runTests() {
     }
 
     assert.deepEqual(runtimeErrors, [], `Runtime errors detected: ${runtimeErrors.join(' | ')}`);
-    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, transpose, saving, note spelling, undo, left-handed neck, Play view, lessons, lesson packs and links, 150-step random-walk fuzzing, window resizing, and phone layouts.');
+    console.log('ALL TESTS PASSED: defaults, 512-case combinatorial matrix, slot editing + auto-save, muted strings, legacy 4-slot config + reload, no-slot configs, built-in examples, transpose, saving, note spelling, undo, left-handed neck, Play view, lessons, lesson packs and links, hostile configs, content security policy, 150-step random-walk fuzzing, window resizing, and phone layouts.');
   } finally {
     await browser.close();
     server.close();

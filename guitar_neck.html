@@ -21,6 +21,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Only this page and the visit counter may run scripts or send data. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://guitar-neck.goatcounter.com; connect-src https://guitar-neck.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Guitar Neck Visualization</title>
 <script>
   // Apply the saved theme before first paint to avoid a light/dark flash.
@@ -288,6 +290,8 @@
   .play-actions { display: flex; gap: 6px; flex: none; }
   #play-load-panel { width: 280px; max-height: calc(100vh - 76px); overflow-y: auto; }
   #play-load-panel button { flex: none; }
+  .play-legal { flex: none; margin-top: 4px; padding: 6px 4px 2px; border-top: 0.5px solid var(--border2); font-size: 11px; line-height: 1.5; color: var(--text3); text-align: center; }
+  .play-legal a { color: inherit; }
   #play-load[aria-expanded="true"] { background: var(--border); color: var(--text); }
   .play-status { font-size: 14px; line-height: 1.25; color: var(--text2); min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   @media (max-width: 640px) { .play-status { font-size: 12px; } .play-bar button { padding-left: 10px; padding-right: 10px; } }
@@ -656,7 +660,9 @@
 if (location.hostname === 'boomrbenz.github.io') {
   const gc = document.createElement('script');
   gc.async = true;
-  gc.src = 'https://gc.zgo.at/count.js';
+  gc.src = 'https://gc.zgo.at/count.v5.js'; // a fixed version, checked against its published hash
+  gc.crossOrigin = 'anonymous';
+  gc.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
   gc.dataset.goatcounter = 'https://guitar-neck.goatcounter.com/count';
   document.head.appendChild(gc);
 }
@@ -677,6 +683,13 @@ if (location.hostname === 'boomrbenz.github.io') {
           <button id="play-load-file">Choose a file…</button>
           <hr id="play-examples-hr">
           <div class="menu-note">Examples</div>
+          <div class="play-legal" id="play-legal">
+            © 2026 boomrbenz · Free software under the
+            <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3</a>
+            · Provided as is, with no warranty ·
+            <a href="manual.html#disclaimer" target="_blank" rel="noopener">Disclaimer</a> ·
+            <a href="manual.html#privacy" target="_blank" rel="noopener">Privacy</a>
+          </div>
         </div>
       </div>
       <button id="edit-button" title="Back to all the controls">Edit</button>
@@ -1124,8 +1137,8 @@ function getCurrentTuning() {
     };
   }
   return {
-    pitches: TUNINGS[tuningKey] || TUNINGS['Standard (EADGBe)'],
-    labels: TUNING_LABELS[tuningKey] || TUNING_LABELS['Standard (EADGBe)'],
+    pitches: isTuningName(tuningKey) ? TUNINGS[tuningKey] : TUNINGS['Standard (EADGBe)'],
+    labels: isTuningName(tuningKey) ? TUNING_LABELS[tuningKey] : TUNING_LABELS['Standard (EADGBe)'],
   };
 }
 
@@ -1157,7 +1170,7 @@ function draw() {
   const type = document.getElementById('type').value;
   const tuningKey = document.getElementById('tuning').value;
 
-  if (!PATTERNS[type]) return;
+  if (!isPatternName(type)) return;
 
   const pattern = PATTERNS[type];
   const scaleNotes = new Set(pattern.map(i => ((root + i) % 12 + 12) % 12));
@@ -1524,9 +1537,14 @@ const DEFAULT_PRESETS = [
   { root: 9, type: 'Blues scale',      minFret: 0, maxFret: 15 },
 ];
 
+// Names read from a config must be the list's own entries, not ones every object
+// inherits, such as "constructor" or "toString".
+const isPatternName = (t) => typeof t === 'string' && Object.prototype.hasOwnProperty.call(PATTERNS, t) && Array.isArray(PATTERNS[t]);
+const isTuningName = (t) => typeof t === 'string' && Object.prototype.hasOwnProperty.call(TUNINGS, t);
+
 function sanitizePreset(p, fallback) {
   const rootVal = Number.isInteger(p?.root) && p.root >= 0 && p.root < 12 ? p.root : fallback.root;
-  const typeVal = PATTERNS[p?.type] ? p.type : fallback.type;
+  const typeVal = isPatternName(p?.type) ? p.type : fallback.type;
   const minVal = Number.isInteger(p?.minFret) ? Math.max(0, Math.min(15, p.minFret)) : 0;
   const maxVal = Number.isInteger(p?.maxFret) ? Math.max(minVal, Math.min(15, p.maxFret)) : 15;
   return { root: rootVal, type: typeVal, minFret: minVal, maxFret: maxVal };
@@ -1538,7 +1556,10 @@ function loadPresets() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return DEFAULT_PRESETS.map((def, i) => parsed[i] ? sanitizePreset(parsed[i], def) : { ...def });
+        const loaded = DEFAULT_PRESETS.map((def, i) => parsed[i] ? sanitizePreset(parsed[i], def) : { ...def });
+        const fixed = JSON.stringify(loaded);
+        if (fixed !== raw) localStorage.setItem(PRESETS_STORAGE_KEY, fixed); // keep the repaired slots
+        return loaded;
       }
     }
   } catch {}
@@ -2197,7 +2218,7 @@ function applyConfig(cfg) {
     customTuning = cfg.customTuning.map(v => Number.isInteger(v) ? ((v % 12) + 12) % 12 : 4);
     saveCustomTuningToStorage();
   }
-  if (TUNINGS[cfg.tuning] || cfg.tuning === CUSTOM_TUNING_OPTION) {
+  if (isTuningName(cfg.tuning) || cfg.tuning === CUSTOM_TUNING_OPTION) {
     document.getElementById('tuning').value = cfg.tuning;
   }
   updateCustomTuningUI();
@@ -2375,8 +2396,9 @@ let lastConfigSnapshot = (() => {
   } catch { return null; }
 })();
 
+let handleDB = null; // one connection, opened when first needed
 function openHandleDB() {
-  return new Promise((resolve, reject) => {
+  handleDB ||= new Promise((resolve, reject) => {
     if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
     const req = indexedDB.open(HANDLE_DB_NAME, 1);
     req.onupgradeneeded = () => {
@@ -2387,6 +2409,8 @@ function openHandleDB() {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+  handleDB.catch(() => { handleDB = null; }); // try again next time
+  return handleDB;
 }
 
 async function loadSavedHandle() {
@@ -2541,6 +2565,7 @@ async function reloadLastConfig() {
     try {
       const file = await handle.getFile();
       const parsed = JSON.parse(await file.text());
+      if (isLessonPack(parsed)) return await receiveLessons(parsed, 'file');
       applyConfig(parsed);
       await rememberFile(handle, file.name);
       saveLastSnapshot(parsed);
@@ -2603,7 +2628,7 @@ function populateExamples() {
       showPlayLoad(false);
       undoableLoad(() => loadExample(ex));
     });
-    document.getElementById('play-load-panel').appendChild(btn);
+    document.getElementById('play-load-panel').insertBefore(btn, document.getElementById('play-legal'));
   });
 }
 
@@ -2853,7 +2878,7 @@ async function openLessonLink() {
 window.addEventListener('hashchange', openLessonLink);
 
 // ── The Lessons panel and the Lessons part of Play view's Load list ──
-function renderLessons(focus = null) {
+function renderLessons() {
   const list = document.getElementById('lessons-list');
   list.replaceChildren();
   lessons.forEach((lesson, i) => {

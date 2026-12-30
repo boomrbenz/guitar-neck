@@ -10,6 +10,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only this page and the visit counter may run scripts or send data. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://guitar-neck.goatcounter.com; connect-src https://guitar-neck.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Guitar Neck Visualization — Manual</title>
 <script>
   // Use the same theme choice as the app (Auto / Light / Dark), if one was saved.
@@ -175,7 +177,9 @@
 if (location.hostname === 'boomrbenz.github.io') {
   const gc = document.createElement('script');
   gc.async = true;
-  gc.src = 'https://gc.zgo.at/count.js';
+  gc.src = 'https://gc.zgo.at/count.v5.js'; // a fixed version, checked against its published hash
+  gc.crossOrigin = 'anonymous';
+  gc.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
   gc.dataset.goatcounter = 'https://guitar-neck.goatcounter.com/count';
   document.head.appendChild(gc);
 }
