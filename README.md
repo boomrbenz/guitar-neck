@@ -6,7 +6,7 @@ A practice tool for improvising over chord changes. It shows scales, modes, and 
 
 A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's menu (**Menu → Help**).
 
-**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `C-diatonic-7ths.json`, `Keith-open-G.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
+**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `C-diatonic-7ths.json`, `Keith-open-G.json`, `Kashmir-DADGAD.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-play-dark.png">
@@ -50,6 +50,7 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [C-diatonic.json](C-diatonic.json) | Example config: the diatonic chords of C major |
 | [C-diatonic-7ths.json](C-diatonic-7ths.json) | Example config: the diatonic 7th chords of C major |
 | [Keith-open-G.json](Keith-open-G.json) | Example config: Keith Richards-style 5-string open G |
+| [Kashmir-DADGAD.json](Kashmir-DADGAD.json) | Example config: the *Kashmir* riff in DADGAD |
 | [Cowboy-chords.json](Cowboy-chords.json) | Example config: the eight open "cowboy" chords |
 | [Bass-5-string-C-diatonic.json](Bass-5-string-C-diatonic.json) | Example config: the diatonic chords of C major on a 5-string bass |
 | [Mandolin-G-diatonic.json](Mandolin-G-diatonic.json) | Example config: the diatonic chords of G major on a mandolin |
@@ -259,6 +260,22 @@ The presets cover two positions, for songs in G (such as *Honky Tonk Women*) and
 | 6 | F Major triad | 5–9 | IV in C: the Keith shape on frets 6–7 over the barre |
 | 7 | G Major triad | 5–9 | V in C |
 | 8 | C Blues scale | 5–9 | Riffs and fills in C |
+
+### `Kashmir-DADGAD.json`: the *Kashmir* riff in DADGAD
+**DADGAD** tuning, which Jimmy Page uses on Led Zeppelin's *Kashmir*. Almost the whole song sits on a D drone from the open strings, while a line above it climbs a half step at a time from A: A, A♯, B, C. Over the drone that spells D, D augmented, D6 and D7, which are presets 2–5 (the app has no 6th chord type, so preset 4 is B minor 7th, which has the same notes as D6). Every preset uses frets 0–7, so the open strings are in the window.
+
+| Slot | Preset | Window | Use |
+|------|--------|--------|-----|
+| 1 | D Power chord | 0–7 | The drone the whole song sits on (loads as the active preset) |
+| 2 | D Major triad | 0–7 | Start of the riff's climb: A on top |
+| 3 | D Augmented triad | 0–7 | The climb's next step: A♯ (B♭) |
+| 4 | B Minor 7th | 0–7 | The same notes as D6: the climb reaches B |
+| 5 | D Dominant 7th | 0–7 | The top of the climb: C |
+| 6 | D Mixolydian | 0–7 | The scale the riff and melody come from |
+| 7 | D Blues scale | 0–7 | Fills and improvising over the drone |
+| 8 | A Major triad | 0–7 | The sections that move away from D lean on A |
+
+For the song's other sections, which move to chords around A and G, swap preset 7 for G Major triad, or make a second setup and send both as a [lesson pack](#11-lessons-for-teachers).
 
 ### Other instruments: `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`
 The same layout as `C-diatonic.json`, set up for three other instruments. The neck always has six strings, so each config uses a **Custom** tuning and turns off the strings the instrument doesn't have (see [Strings](#5-strings-mute)).

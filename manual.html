@@ -235,6 +235,7 @@ if (location.hostname === 'boomrbenz.github.io') {
   <tr><td><code>C-diatonic.json</code></td><td>Example practice set: the seven chords of C major.</td></tr>
   <tr><td><code>C-diatonic-7ths.json</code></td><td>Example practice set: the seven 7th chords of C major.</td></tr>
   <tr><td><code>Keith-open-G.json</code></td><td>Example practice set: Keith Richards-style 5-string open G.</td></tr>
+  <tr><td><code>Kashmir-DADGAD.json</code></td><td>Example practice set: the <em>Kashmir</em> riff in DADGAD.</td></tr>
   <tr><td><code>Cowboy-chords.json</code></td><td>Example practice set: the eight open "cowboy" chords for beginners.</td></tr>
   <tr><td><code>Bass-5-string-C-diatonic.json</code></td><td>Example practice set: the chords of C major on a 5-string bass.</td></tr>
   <tr><td><code>Mandolin-G-diatonic.json</code></td><td>Example practice set: the chords of G major on a mandolin.</td></tr>
@@ -508,6 +509,23 @@ if (location.hostname === 'boomrbenz.github.io') {
   <tr><td>7</td><td>G major triad</td><td>5–9</td><td>V in C</td></tr>
   <tr><td>8</td><td>C blues scale</td><td>5–9</td><td>Riffs and fills in C</td></tr>
 </table>
+
+<h3><code>Kashmir-DADGAD.json</code>: the <em>Kashmir</em> riff in DADGAD</h3>
+<p>
+  Loads the <span class="ui">DADGAD</span> tuning, which Jimmy Page uses on Led Zeppelin's <em>Kashmir</em>. Almost the whole song sits on a D drone from the open strings, while a line above it climbs a half step at a time from A: A, A♯, B, C. Over the drone that spells D, D augmented, D6 and D7, which are presets 2–5. The app has no 6th chord type, so preset 4 is B minor 7th, which has the same notes as D6. Every preset uses frets 0–7, so the open strings are in the window.
+</p>
+<table>
+  <tr><th>Key</th><th>Preset</th><th>Frets</th><th>Use</th></tr>
+  <tr><td>1</td><td>D power chord</td><td>0–7</td><td>The drone the whole song sits on (shown first)</td></tr>
+  <tr><td>2</td><td>D major triad</td><td>0–7</td><td>Start of the riff's climb: A on top</td></tr>
+  <tr><td>3</td><td>D augmented triad</td><td>0–7</td><td>The climb's next step: A♯ (B♭)</td></tr>
+  <tr><td>4</td><td>B minor 7th</td><td>0–7</td><td>The same notes as D6: the climb reaches B</td></tr>
+  <tr><td>5</td><td>D dominant 7th</td><td>0–7</td><td>The top of the climb: C</td></tr>
+  <tr><td>6</td><td>D Mixolydian</td><td>0–7</td><td>The scale the riff and melody come from</td></tr>
+  <tr><td>7</td><td>D blues scale</td><td>0–7</td><td>Fills and improvising over the drone</td></tr>
+  <tr><td>8</td><td>A major triad</td><td>0–7</td><td>The sections that move away from D lean on A</td></tr>
+</table>
+<p>For the song's other sections, which move to chords around A and G, swap preset 7 for G major triad, or make a second setup and send both as a <a href="#lessons">lesson pack</a>.</p>
 
 <h3>Other instruments: 5-string bass, mandolin and banjo</h3>
 <p>

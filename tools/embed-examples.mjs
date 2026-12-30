@@ -14,6 +14,7 @@ export const EXAMPLES = [
   ['C-diatonic.json', 'C major diatonic chords'],
   ['C-diatonic-7ths.json', 'C major diatonic 7th chords'],
   ['Keith-open-G.json', 'Keith Richards open G (5-string)'],
+  ['Kashmir-DADGAD.json', 'Kashmir riff in DADGAD'],
   ['Bass-5-string-C-diatonic.json', '5-string bass: C major chords'],
   ['Mandolin-G-diatonic.json', 'Mandolin: G major chords'],
   ['Banjo-G-diatonic.json', 'Banjo (open G): G major chords'],
