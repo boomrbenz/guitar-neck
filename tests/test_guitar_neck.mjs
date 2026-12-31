@@ -484,7 +484,10 @@ async function runTests() {
 
     // Suite 4c: Examples menu (configs built into the page)
     const embedded = await page.evaluate(() => EXAMPLE_CONFIGS);
-    assert.equal(embedded.length, 9, 'nine built-in examples');
+    assert.equal(embedded.length, 10, 'ten built-in examples');
+    // The Kashmir lesson pack holds the two Kashmir examples, in order
+    const kashmirPack = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'Kashmir-lessons.json'), 'utf8'));
+    assert.deepEqual(kashmirPack.lessons.map(l => l.config), ['Kashmir-DADGAD.json', 'Kashmir-DADGAD-bridge.json'].map(f => embedded.find(x => x.file === f).config), 'Kashmir-lessons.json matches the Kashmir examples');
     for (const ex of embedded) {
       const onDisk = JSON.parse(fs.readFileSync(path.join(__dirname, '..', ex.file), 'utf8'));
       assert.deepEqual(ex.config, onDisk, `${ex.file} built into the page is out of date: run node tools/embed-examples.mjs`);

@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "name": "Kashmir 1: main riff",
+      "config": {
+        "version": 1,
+        "tuning": "DADGAD",
+        "customTuning": [
+          4,
+          9,
+          2,
+          7,
+          11,
+          4
+        ],
+        "capos": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mutedStrings": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "root": 2,
+        "type": "Power chord",
+        "minFret": 0,
+        "maxFret": 7,
+        "showDegrees": true,
+        "showNames": true,
+        "activePreset": 0,
+        "presets": [
+          {
+            "root": 2,
+            "type": "Power chord",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 2,
+            "type": "Major triad",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 2,
+            "type": "Augmented triad",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 11,
+            "type": "Minor 7th",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 2,
+            "type": "Dominant 7th",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 2,
+            "type": "Mixolydian mode",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 2,
+            "type": "Blues scale",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 9,
+            "type": "Major triad",
+            "minFret": 0,
+            "maxFret": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "Kashmir 2: descending riff and bridge",
+      "config": {
+        "version": 1,
+        "tuning": "DADGAD",
+        "customTuning": [
+          4,
+          9,
+          2,
+          7,
+          11,
+          4
+        ],
+        "capos": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mutedStrings": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "root": 7,
+        "type": "Power chord",
+        "minFret": 0,
+        "maxFret": 7,
+        "showDegrees": true,
+        "showNames": true,
+        "activePreset": 0,
+        "presets": [
+          {
+            "root": 7,
+            "type": "Power chord",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 9,
+            "type": "Major triad",
+            "minFret": 0,
+            "maxFret": 7
+          },
+          {
+            "root": 2,
+            "type": "Major triad",
+            "minFret": 11,
+            "maxFret": 12
+          },
+          {
+            "root": 5,
+            "type": "Major triad",
+            "minFret": 9,
+            "maxFret": 10
+          },
+          {
+            "root": 9,
+            "type": "Minor triad",
+            "minFret": 9,
+            "maxFret": 10
+          },
+          {
+            "root": 9,
+            "type": "Major triad",
+            "minFret": 6,
+            "maxFret": 7
+          },
+          {
+            "root": 7,
+            "type": "Major triad",
+            "minFret": 4,
+            "maxFret": 5
+          },
+          {
+            "root": 5,
+            "type": "Major triad",
+            "minFret": 2,
+            "maxFret": 3
+          }
+        ]
+      }
+    }
+  ]
+}

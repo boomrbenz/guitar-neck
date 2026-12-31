@@ -236,6 +236,8 @@ if (location.hostname === 'boomrbenz.github.io') {
   <tr><td><code>C-diatonic-7ths.json</code></td><td>Example practice set: the seven 7th chords of C major.</td></tr>
   <tr><td><code>Keith-open-G.json</code></td><td>Example practice set: Keith Richards-style 5-string open G.</td></tr>
   <tr><td><code>Kashmir-DADGAD.json</code></td><td>Example practice set: the <em>Kashmir</em> riff in DADGAD.</td></tr>
+  <tr><td><code>Kashmir-DADGAD-bridge.json</code></td><td>Example practice set: <em>Kashmir</em>'s descending riff and bridge in DADGAD.</td></tr>
+  <tr><td><code>Kashmir-lessons.json</code></td><td>Example lesson pack with both <em>Kashmir</em> setups (see <a href="#lessons">Lessons</a>).</td></tr>
   <tr><td><code>Cowboy-chords.json</code></td><td>Example practice set: the eight open "cowboy" chords for beginners.</td></tr>
   <tr><td><code>Bass-5-string-C-diatonic.json</code></td><td>Example practice set: the chords of C major on a 5-string bass.</td></tr>
   <tr><td><code>Mandolin-G-diatonic.json</code></td><td>Example practice set: the chords of G major on a mandolin.</td></tr>
@@ -525,7 +527,21 @@ if (location.hostname === 'boomrbenz.github.io') {
   <tr><td>7</td><td>D blues scale</td><td>0–7</td><td>Fills and improvising over the drone</td></tr>
   <tr><td>8</td><td>A major triad</td><td>0–7</td><td>The sections that move away from D lean on A</td></tr>
 </table>
-<p>For the song's other sections, which move to chords around A and G, swap preset 7 for G major triad, or make a second setup and send both as a <a href="#lessons">lesson pack</a>.</p>
+
+<h3><code>Kashmir-DADGAD-bridge.json</code>: <em>Kashmir</em>'s descending riff and bridge</h3>
+<p>The song's other guitar parts, in the same tuning. In the descending riff, the open A string drones while a line on the G string falls a fret at a time from fret 12 to fret 2, over octaves on D, C, A, G and F. Pressing presets 3 to 8 in order follows it down the neck. Each preset shows the chord a step lands on; some steps pass through notes outside it on the way. The bridge and outro swing between the two chords in presets 1 and 2.</p>
+<table>
+  <tr><th>Key</th><th>Preset</th><th>Frets</th><th>Use</th></tr>
+  <tr><td>1</td><td>G power chord</td><td>0–7</td><td>Bridge and outro, first chord: G and D, with G in the bass (shown first)</td></tr>
+  <tr><td>2</td><td>A major triad</td><td>0–7</td><td>Bridge and outro, second chord: A, with the open D on top</td></tr>
+  <tr><td>3</td><td>D major triad</td><td>11–12</td><td>Descending riff, step 1 (Dsus4, then D)</td></tr>
+  <tr><td>4</td><td>F major triad</td><td>9–10</td><td>Step 2</td></tr>
+  <tr><td>5</td><td>A minor triad</td><td>9–10</td><td>Step 3</td></tr>
+  <tr><td>6</td><td>A major triad</td><td>6–7</td><td>Step 4 (Asus4, then A)</td></tr>
+  <tr><td>7</td><td>G major triad</td><td>4–5</td><td>Step 5</td></tr>
+  <tr><td>8</td><td>F major triad</td><td>2–3</td><td>Step 6; then the bass walks F, E, D on the D string, back into the main riff</td></tr>
+</table>
+<p><code>Kashmir-lessons.json</code> is a <a href="#lessons">lesson pack</a> with both setups, as "Kashmir 1: main riff" and "Kashmir 2: descending riff and bridge". Load it with <span class="ui">Load config</span>, and both appear under <span class="ui">Load</span> in Play view.</p>
 
 <h3>Other instruments: 5-string bass, mandolin and banjo</h3>
 <p>

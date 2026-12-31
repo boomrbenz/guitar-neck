@@ -6,7 +6,7 @@ A practice tool for improvising over chord changes. It shows scales, modes, and 
 
 A self-contained, single-file web app ([guitar_neck.html](guitar_neck.html)) with nothing to install. A player's manual ([manual.html](manual.html)) opens from the app's menu (**Menu → Help**).
 
-**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `C-diatonic-7ths.json`, `Keith-open-G.json`, `Kashmir-DADGAD.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
+**To share it with someone,** give them these files in one folder: `guitar_neck.html`, `manual.html`, `LICENSE` and the example configs (`Adom-blues.json`, `C-diatonic.json`, `C-diatonic-7ths.json`, `Keith-open-G.json`, `Kashmir-DADGAD.json`, `Kashmir-DADGAD-bridge.json`, `Kashmir-lessons.json`, `Cowboy-chords.json`, `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`). They open the app by double-clicking it; no install or internet connection is needed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-play-dark.png">
@@ -51,6 +51,8 @@ Open `guitar_neck.html` in any modern web browser (Chrome, Edge, Firefox, Safari
 | [C-diatonic-7ths.json](C-diatonic-7ths.json) | Example config: the diatonic 7th chords of C major |
 | [Keith-open-G.json](Keith-open-G.json) | Example config: Keith Richards-style 5-string open G |
 | [Kashmir-DADGAD.json](Kashmir-DADGAD.json) | Example config: the *Kashmir* riff in DADGAD |
+| [Kashmir-DADGAD-bridge.json](Kashmir-DADGAD-bridge.json) | Example config: *Kashmir*'s descending riff and bridge in DADGAD |
+| [Kashmir-lessons.json](Kashmir-lessons.json) | Example lesson pack: both *Kashmir* setups, to load with **Load config** |
 | [Cowboy-chords.json](Cowboy-chords.json) | Example config: the eight open "cowboy" chords |
 | [Bass-5-string-C-diatonic.json](Bass-5-string-C-diatonic.json) | Example config: the diatonic chords of C major on a 5-string bass |
 | [Mandolin-G-diatonic.json](Mandolin-G-diatonic.json) | Example config: the diatonic chords of G major on a mandolin |
@@ -275,7 +277,21 @@ The presets cover two positions, for songs in G (such as *Honky Tonk Women*) and
 | 7 | D Blues scale | 0–7 | Fills and improvising over the drone |
 | 8 | A Major triad | 0–7 | The sections that move away from D lean on A |
 
-For the song's other sections, which move to chords around A and G, swap preset 7 for G Major triad, or make a second setup and send both as a [lesson pack](#11-lessons-for-teachers).
+### `Kashmir-DADGAD-bridge.json`: *Kashmir*'s descending riff and bridge
+The song's other guitar parts, in the same tuning. In the descending riff, the open A string drones while a line on the G string falls a fret at a time from fret 12 to fret 2, over octaves on D, C, A, G and F. Pressing presets 3 to 8 in order follows it down the neck. Each preset shows the chord a step lands on; some steps pass through notes outside it on the way. The bridge and outro swing between the two chords in presets 1 and 2.
+
+| Slot | Preset | Window | Use |
+|------|--------|--------|-----|
+| 1 | G Power chord | 0–7 | Bridge and outro, first chord: G and D, with G in the bass (loads as the active preset) |
+| 2 | A Major triad | 0–7 | Bridge and outro, second chord: A, with the open D on top |
+| 3 | D Major triad | 11–12 | Descending riff, step 1 (Dsus4, then D) |
+| 4 | F Major triad | 9–10 | Step 2 |
+| 5 | A Minor triad | 9–10 | Step 3 |
+| 6 | A Major triad | 6–7 | Step 4 (Asus4, then A) |
+| 7 | G Major triad | 4–5 | Step 5 |
+| 8 | F Major triad | 2–3 | Step 6; then the bass walks F, E, D on the D string, back into the main riff |
+
+`Kashmir-lessons.json` is a [lesson pack](#11-lessons-for-teachers) with both setups, as "Kashmir 1: main riff" and "Kashmir 2: descending riff and bridge". Load it with **Load config**, and both appear under **Load** in Play view.
 
 ### Other instruments: `Bass-5-string-C-diatonic.json`, `Mandolin-G-diatonic.json`, `Banjo-G-diatonic.json`
 The same layout as `C-diatonic.json`, set up for three other instruments. The neck always has six strings, so each config uses a **Custom** tuning and turns off the strings the instrument doesn't have (see [Strings](#5-strings-mute)).
